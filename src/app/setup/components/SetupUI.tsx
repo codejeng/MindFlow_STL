@@ -1,10 +1,12 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Box, Button, Typography, type ButtonProps, type SxProps, type Theme } from "@mui/material";
+import { Box, Button, Typography, type SxProps, type Theme } from "@mui/material";
 import { motion } from "framer-motion";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import CSSParticles from "@/components/common/CSSParticles";
+
+export { default as ActionButton } from "@/components/common/ActionButton";
 
 // ─── Design tokens (shared with the main site, see agents.md) ─────────────────
 export const BG_TOP  = "#FDFBF7";
@@ -134,47 +136,6 @@ export function StepHeader({ label, icon, title, subtitle }: StepHeaderProps) {
         </Typography>
       )}
     </Box>
-  );
-}
-
-// ─── Buttons ─────────────────────────────────────────────────────────────────
-
-type Tone = "primary" | "accent";
-
-const TONES: Record<Tone, { bg: string; hover: string; shadow: string }> = {
-  primary: {
-    bg: `linear-gradient(135deg, ${PRIMARY} 0%, #6E9C7C 100%)`,
-    hover: `linear-gradient(135deg, #3C634A 0%, ${PRIMARY} 100%)`,
-    shadow: `0 6px 24px ${PRIMARY}50`,
-  },
-  accent: {
-    bg: `linear-gradient(135deg, ${ACCENT} 0%, #E08A63 100%)`,
-    hover: `linear-gradient(135deg, #B5582F 0%, ${ACCENT} 100%)`,
-    shadow: "0 8px 28px rgba(207,107,62,0.38)",
-  },
-};
-
-export function ActionButton({ tone = "primary", sx, children, ...rest }: ButtonProps & { tone?: Tone }) {
-  const t = TONES[tone];
-  return (
-    <Button
-      fullWidth
-      variant="contained"
-      size="large"
-      {...rest}
-      sx={{
-        py: 1.85, borderRadius: "18px", textTransform: "none",
-        fontWeight: 800, fontSize: "1.1rem", lineHeight: 1.3, letterSpacing: "0.02em",
-        background: t.bg, color: "#FFFFFF", boxShadow: t.shadow,
-        transition: "transform 0.15s, background 0.2s",
-        "&:hover": { background: t.hover, boxShadow: t.shadow },
-        "&:active": { transform: "scale(0.97)" },
-        "&.Mui-disabled": { background: "#EBE3D5", color: MUTED, boxShadow: "none" },
-        ...(sx as object),
-      }}
-    >
-      {children}
-    </Button>
   );
 }
 
