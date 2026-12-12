@@ -7,7 +7,7 @@ import HourglassTopRoundedIcon from "@mui/icons-material/HourglassTopRounded";
 import ActionButton from "@/components/common/ActionButton";
 import { CastleArt } from "@/components/common/StoryArt";
 import { FINAL_ROUNDS } from "@/data/finalPhase";
-import { Screen, cardSx, HEADING, TEXT, ACCENT, GOLD_TEXT } from "./PlayUI";
+import { Screen, cardSx, HEADING, TEXT, ACCENT, GOLD_TEXT } from "@/components/common/GameUI";
 
 /** Shown once, right after the first player leaves the maze. */
 export default function FinalPhaseIntroScreen({ onNext }: { onNext: () => void }) {

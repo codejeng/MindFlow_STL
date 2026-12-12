@@ -11,7 +11,7 @@ import {
   DOORS_PER_ELIMINATION, HINT_COST, buildCountHint, buildEliminationHint, eliminationCount, sameGuess,
   type HintKind, type HintRecord,
 } from "@/data/hints";
-import { Screen, ScreenHeader, cardSx, PRIMARY, GOLD_TEXT, HEADING, TEXT, MUTED } from "./PlayUI";
+import { Screen, ScreenHeader, cardSx, PRIMARY, GOLD_TEXT, HEADING, TEXT, MUTED } from "@/components/common/GameUI";
 
 interface HintScreenProps {
   player: Player;

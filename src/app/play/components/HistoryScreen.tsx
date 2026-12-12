@@ -4,7 +4,7 @@ import { Box, Typography } from "@mui/material";
 import ActionButton from "@/components/common/ActionButton";
 import { useGame, type Player } from "@/context/GameContext";
 import { describeEvent } from "@/data/gameLog";
-import { Screen, ScreenHeader, PlayerAvatar, cardSx, HEADING, TEXT, MUTED } from "./PlayUI";
+import { Screen, ScreenHeader, PlayerAvatar, cardSx, HEADING, TEXT, MUTED } from "@/components/common/GameUI";
 
 export default function HistoryScreen({ players, onBack }: { players: Player[]; onBack: () => void }) {
   const { gameLog } = useGame();

@@ -1,10 +1,8 @@
-import { Box, Typography, Button, IconButton } from "@mui/material";
-import { motion } from "framer-motion";
-import Image from "next/image";
+import { Box, Button } from "@mui/material";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
 import CancelRoundedIcon from "@mui/icons-material/CancelRounded";
-import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import type { Player } from "@/context/GameContext";
+import CardBackScreen from "./CardBackScreen";
 
 interface Props {
   currentPlayer: Player;
@@ -14,42 +12,11 @@ interface Props {
 
 export default function ChallengeMomentActionScreen({ currentPlayer, onResult, onBack }: Props) {
   return (
-    <Box component={motion.div} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}
-      sx={{ textAlign: "center", py: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
-      
-      <Box sx={{ display: "flex", alignItems: "center", width: "100%" }}>
-        <IconButton onClick={onBack} sx={{ color: "#2C2218" }}>
-          <ArrowBackRoundedIcon />
-        </IconButton>
-        <Typography variant="h5" fontWeight={800} sx={{ color: "#1F2937", flex: 1, pr: 5 }}>
-          ช่วงเวลาท้าทาย
-        </Typography>
-      </Box>
-
-      <Box sx={{ display: "flex", justifyContent: "center", width: "100%", my: 1 }}>
-        <Image 
-          src="/deck-icons/challenging-moment-cover.png" 
-          alt="Challenging Moment" 
-          width={280} 
-          height={390}
-          style={{ 
-            width: "100%", 
-            maxWidth: 280, 
-            height: "auto", 
-            borderRadius: "16px", 
-            boxShadow: "0 12px 40px rgba(0,0,0,0.15)" 
-          }} 
-          priority 
-        />
-      </Box>
-
-      <Box>
-        <Typography variant="body1" sx={{ color: "#5A4A36", px: 2, lineHeight: 1.6 }}>
-          คุณ <Typography component="span" fontWeight={800} color="#5A7A65">{currentPlayer.name}</Typography> หยิบการ์ด <Typography component="span" fontWeight={800} color="#CF6B3E">Challenge</Typography> 1 ใบ
-          <br />และทำภารกิจให้สำเร็จ!
-        </Typography>
-      </Box>
-
+    <CardBackScreen
+      title="ช่วงเวลาท้าทาย" image="/deck-icons/challenging-moment-cover.png"
+      playerName={currentPlayer.name} cardName="Challenge" cardColor="#CF6B3E"
+      instruction="และทำภารกิจให้สำเร็จ!" onBack={onBack}
+    >
       <Box sx={{ display: "flex", gap: 2, width: "100%", mt: 1 }}>
         <Button variant="outlined" fullWidth size="large" onClick={() => onResult(false)}
           sx={{
@@ -72,6 +39,6 @@ export default function ChallengeMomentActionScreen({ currentPlayer, onResult, o
           สำเร็จ!
         </Button>
       </Box>
-    </Box>
+    </CardBackScreen>
   );
 }

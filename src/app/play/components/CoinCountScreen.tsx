@@ -7,7 +7,7 @@ import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
 import ActionButton from "@/components/common/ActionButton";
 import { useGame, type Player } from "@/context/GameContext";
 import { supportPoints } from "@/data/finalPhase";
-import { Screen, ScreenHeader, PlayerAvatar, cardSx, PRIMARY, HEADING, TEXT } from "./PlayUI";
+import { Screen, ScreenHeader, PlayerAvatar, cardSx, PRIMARY, HEADING, TEXT } from "@/components/common/GameUI";
 
 const MAX_COINS = 999;
 

@@ -3,7 +3,7 @@
 import { Box, Typography } from "@mui/material";
 import type { Player } from "@/context/GameContext";
 import type { AbilityRecord } from "@/data/finalPhase";
-import { PRIMARY, HEADING, TEXT, MUTED, GOLD_TEXT } from "./PlayUI";
+import { PRIMARY, HEADING, TEXT, MUTED, GOLD_TEXT } from "@/components/common/GameUI";
 
 const OUTCOME = { pending: "รอผล", helped: "ออกได้แล้ว", stayed: "ยังไม่ออก" } as const;
 

@@ -14,18 +14,12 @@ export interface CoinNote { text: string; gain: boolean }
 
 interface Props {
   onNext: () => void;
-  targetPlayerId?: string; // Optional: if we want to show a specific player's progress (e.g. Pass The Heart)
   coinNote?: CoinNote | null;
 }
 
-export default function MissionUpdateScreen({ onNext, targetPlayerId, coinNote }: Props) {
-  const { players, getCurrentPlayer } = useGame();
-  
-  // Use targetPlayerId if provided, otherwise default to current player
-  const player = targetPlayerId 
-    ? players.find(p => p.id === targetPlayerId) 
-    : getCurrentPlayer();
-
+export default function MissionUpdateScreen({ onNext, coinNote }: Props) {
+  const { getCurrentPlayer } = useGame();
+  const player = getCurrentPlayer();
   const missions = player?.missions ?? [];
 
   return (

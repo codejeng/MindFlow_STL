@@ -6,7 +6,7 @@ import ActionButton from "@/components/common/ActionButton";
 import { isGameMaster, useGame, type Player } from "@/context/GameContext";
 import { ASSIST_POINTS, supportPoints } from "@/data/finalPhase";
 import AbilityHistory from "./AbilityHistory";
-import { Screen, ScreenHeader, PlayerAvatar, cardSx, PRIMARY, HEADING, TEXT, MUTED, GOLD_TEXT } from "./PlayUI";
+import { Screen, ScreenHeader, PlayerAvatar, cardSx, PRIMARY, HEADING, TEXT, MUTED, GOLD_TEXT } from "@/components/common/GameUI";
 
 export default function ScoresScreen({ players, onBack }: { players: Player[]; onBack: () => void }) {
   const { abilityHistory } = useGame();

@@ -7,7 +7,7 @@ import ActionButton from "@/components/common/ActionButton";
 import { GateArt } from "@/components/common/StoryArt";
 import { useGame } from "@/context/GameContext";
 import { FINAL_ROUNDS, type EndReason } from "@/data/finalPhase";
-import { Screen, cardSx, HEADING, TEXT, GOLD_TEXT } from "./PlayUI";
+import { Screen, cardSx, HEADING, TEXT, GOLD_TEXT } from "@/components/common/GameUI";
 
 const REASON: Record<EndReason, string> = {
   "everyone-out": "ทุกคนออกจากเขาวงกตแล้ว",

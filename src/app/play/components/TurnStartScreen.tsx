@@ -4,7 +4,7 @@ import { Box, Typography } from "@mui/material";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { isGameMaster, type CharacterDef, type Player } from "@/context/GameContext";
-import { ScreenHeader } from "./PlayUI";
+import { ScreenHeader } from "@/components/common/GameUI";
 import ArrowForwardIosRoundedIcon from "@mui/icons-material/ArrowForwardIosRounded";
 import FavoriteRoundedIcon from "@mui/icons-material/FavoriteRounded";
 import ChatRoundedIcon from "@mui/icons-material/ChatRounded";
@@ -58,13 +58,6 @@ const CHANNELS: ChannelItem[] = [
     iconBg: "#F3E8FF",
     iconColor: "#7C5CBF",
     Icon: ExtensionRoundedIcon,
-  },
-  {
-    id: "pass-the-heart",
-    label: "Pass The Heart",
-    iconBg: "#FFE8E8",
-    iconColor: "#D45B5B",
-    Icon: FavoriteRoundedIcon,
   },
   {
     id: "mission-gate",

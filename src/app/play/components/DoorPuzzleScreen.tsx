@@ -10,7 +10,7 @@ import { useGame, type Player } from "@/context/GameContext";
 import { DOOR_THEMES, doorLetter, type DoorGuess, type DoorThemeId } from "@/data/doors";
 import { eliminatedDoors } from "@/data/hints";
 import HintScreen from "./HintScreen";
-import { Screen, ScreenHeader, PlayerAvatar, cardSx, PRIMARY, ACCENT, HEADING, TEXT, MUTED } from "./PlayUI";
+import { Screen, ScreenHeader, PlayerAvatar, cardSx, PRIMARY, ACCENT, HEADING, TEXT, MUTED } from "@/components/common/GameUI";
 
 interface DoorPuzzleScreenProps {
   player: Player;             // the one guessing

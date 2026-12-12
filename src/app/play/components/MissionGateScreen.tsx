@@ -9,7 +9,7 @@ import ActionButton from "@/components/common/ActionButton";
 import { MissionGateArt } from "@/components/common/StoryArt";
 import { useGame, type Player } from "@/context/GameContext";
 import { MISSION_ICON_META } from "@/data/missions";
-import { Screen, ScreenHeader, cardSx, PRIMARY, HEADING, TEXT } from "./PlayUI";
+import { Screen, ScreenHeader, cardSx, PRIMARY, HEADING, TEXT } from "@/components/common/GameUI";
 
 const MISSION_SKIP_COST = 7; // Heart Coins, paid on the board
 

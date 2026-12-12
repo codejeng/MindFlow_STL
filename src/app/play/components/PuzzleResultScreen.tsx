@@ -6,7 +6,7 @@ import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import ActionButton from "@/components/common/ActionButton";
 import { DoorArt } from "@/components/common/StoryArt";
 import type { Player } from "@/context/GameContext";
-import { Screen, CrownIcon, cardSx, PRIMARY, GOLD, HEADING, TEXT } from "./PlayUI";
+import { Screen, CrownIcon, cardSx, PRIMARY, GOLD, HEADING, TEXT } from "@/components/common/GameUI";
 
 interface PuzzleResultScreenProps {
   player: Player;

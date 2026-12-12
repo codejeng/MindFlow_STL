@@ -8,7 +8,6 @@ export type MissionType =
   | "life-event"
   | "challenge"
   | "good-moments"
-  | "pass-the-heart"
   | "coin";
 
 export interface MissionGoal {
@@ -57,16 +56,6 @@ const MISSION_POOL: MissionDef[] = [
     goals: [{ type: "good-moments", target: 2 }],
   },
   {
-    id: "m-ph-1",
-    label: "ถูกเลือก Pass The Heart 1 ครั้ง",
-    goals: [{ type: "pass-the-heart", target: 1 }],
-  },
-  {
-    id: "m-ph-2",
-    label: "ถูกเลือก Pass The Heart 2 ครั้ง",
-    goals: [{ type: "pass-the-heart", target: 2 }],
-  },
-  {
     id: "m-coin-4",
     label: "มี Heart Coin 4 เหรียญ",
     goals: [{ type: "coin", target: 4 }],
@@ -100,14 +89,6 @@ const MISSION_POOL: MissionDef[] = [
     goals: [
       { type: "life-event", target: 1 },
       { type: "good-moments", target: 1 },
-    ],
-  },
-  {
-    id: "m-mix-ch1-ph1",
-    label: "ผ่าน Challenge 1 ครั้ง + ถูกเลือก Pass The Heart 1 ครั้ง",
-    goals: [
-      { type: "challenge", target: 1 },
-      { type: "pass-the-heart", target: 1 },
     ],
   },
   {
@@ -156,11 +137,6 @@ export const MISSION_ICON_META: Record<MissionType, { Icon: React.ElementType; i
     Icon: FavoriteRoundedIcon,
     iconBg: "#E6F5EC",
     iconColor: "#4E7B5E",
-  },
-  "pass-the-heart": {
-    Icon: FavoriteRoundedIcon,
-    iconBg: "#FFE8E8",
-    iconColor: "#D45B5B",
   },
   "coin": {
     Icon: FavoriteRoundedIcon,

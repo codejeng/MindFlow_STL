@@ -10,7 +10,7 @@ import ActionButton from "@/components/common/ActionButton";
 import { isGameMaster, useGame, type Player } from "@/context/GameContext";
 import { ABILITY_USES_PER_ROUND, ASSIST_POINTS, hasTurnLeft, type AbilityId } from "@/data/finalPhase";
 import AbilityHistory from "./AbilityHistory";
-import { Screen, ScreenHeader, PlayerAvatar, CrownIcon, cardSx, PRIMARY, GOLD, GOLD_TEXT, HEADING, TEXT, MUTED } from "./PlayUI";
+import { Screen, ScreenHeader, PlayerAvatar, CrownIcon, cardSx, PRIMARY, GOLD, GOLD_TEXT, HEADING, TEXT, MUTED } from "@/components/common/GameUI";
 
 const ABILITIES: { id: AbilityId; name: string; detail: string; icon: ReactNode; bg: string; color: string; done: (name: string) => string }[] = [
   {

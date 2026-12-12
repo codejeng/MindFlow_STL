@@ -14,7 +14,7 @@ import { FriendsArt, JourneyArt } from "@/components/common/StoryArt";
 import { isGameMaster, useGame, type Player } from "@/context/GameContext";
 import { supportPoints } from "@/data/finalPhase";
 import { rankScores } from "@/data/ranking";
-import { Screen, PlayerAvatar, CrownIcon, cardSx, PRIMARY, ACCENT, GOLD, GOLD_TEXT, HEADING, TEXT, MUTED } from "./PlayUI";
+import { Screen, PlayerAvatar, CrownIcon, cardSx, PRIMARY, ACCENT, GOLD, GOLD_TEXT, HEADING, TEXT, MUTED } from "@/components/common/GameUI";
 
 interface ResultScreenProps {
   players: Player[];

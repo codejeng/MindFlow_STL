@@ -51,8 +51,9 @@ const CARD_BG = "#FFFFFF";  // card surfaces
 - **Heart Gate Entry**: ALL players must finish their missions and unlock their Mission Doors (`doorUnlocked = true`) before the Heart Gate can be opened. Use `Array.prototype.every()`, not `some()`.
 - **Heart Gate Checking**: The `HeartGateWaitingScreen` must ALWAYS derive player readiness from `Player.doorUnlocked`. Do NOT use manual React state checkboxes.
 - **Heart Gate Early Access**: Players can access the `HeartGateWaitingScreen` at any time via the "จบเกม" button to check the team's progress. If they try to unlock it early, they suffer a "skip turn" penalty and return to the board.
-- **Johari Window Scoring**: 
-  - The Y-Axis (Self-Awareness) is derived automatically from the `Player.stats.selfReflectionTags` chosen during gameplay.
-  - The X-Axis (Peer-Feedback) is manually inputted at the Summary screen based on physical coins given by other players.
-  - Max coin score per dimension is `(Total Players - 1) * 2`.
-  - Max tag score per dimension is `Math.max(questionsAnswered, 1)`.
+- **Reflection & Johari Window** (`src/data/reflection.ts`):
+  - Every player copies their paper score sheet after the game: one score per card (+1 to +3) for themselves and each friend, in 3 dimensions (communication, self-awareness, social insight).
+  - Scores are stored per card, never as totals. An average is total / number of cards; friends' scores are pooled.
+  - A dimension is "high" from an average of 2. Self high + peer high = Open, peer only = Blind, self only = Hidden, neither = Unknown.
+  - No score is not a zero: show "no score" and do not place that dimension in the window.
+  - Individual results open only behind the pass-the-phone gate. The group page shows averages and head counts, never names.

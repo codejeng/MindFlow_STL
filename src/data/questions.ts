@@ -20,8 +20,7 @@ export const TRAIT_COLORS: Record<Trait, string> = {
 export type QuestionChannel =
   | "life-event"
   | "good-moments"
-  | "challenge"
-  | "pass-the-heart";
+  | "challenge";
 
 export interface Question {
   id:       number;
@@ -89,21 +88,11 @@ const RAW_QUESTIONS: Omit<Question, "id">[] = [
   { code: "CH004", ageGroup: "all", channel: "challenge", text: "เล่าสิ่งที่คุณเรียนรู้จากความผิดพลาดครั้งล่าสุด" },
   { code: "CH005", ageGroup: "all", channel: "challenge", text: "บอกเป้าหมายของคุณหนึ่งข้อและขอคำแนะนำจากกลุ่ม" },
 
-  // ─── Pass The Heart Questions (PH001-PH005) ────────────────────────────────
-  { code: "PH001", ageGroup: "all", channel: "pass-the-heart", text: "เลือกคนที่คุณคิดว่าเข้าใจคนอื่นมากที่สุด ให้ตอบคำถามนี้แทน" },
-  { code: "PH002", ageGroup: "all", channel: "pass-the-heart", text: "เลือกคนที่คุณอยากรู้จักมากขึ้น ให้เล่าเรื่องเกี่ยวกับตัวเอง" },
-  { code: "PH003", ageGroup: "all", channel: "pass-the-heart", text: "เลือกคนที่คุณคิดว่ามีพลังบวก ให้เล่าสิ่งดี ๆ ที่เกิดขึ้นในวันนี้" },
-  { code: "PH004", ageGroup: "all", channel: "pass-the-heart", text: "เลือกคนที่คุณชื่นชม ให้บอกสิ่งที่ทำให้เขาเป็นคนพิเศษ" },
-  { code: "PH005", ageGroup: "all", channel: "pass-the-heart", text: "เลือกคนที่คุณอยากขอบคุณ ให้บอกเหตุผลที่คุณรู้สึกขอบคุณ" },
 ];
 
 const questions: Question[] = RAW_QUESTIONS.map((q, i) => ({ ...q, id: i + 1 }));
 
 export default questions;
-
-/** Letters printed on the physical Life Event cards. */
-export const LIFE_EVENT_PREFIXES = ["PC", "SC"] as const;
-export type LifeEventPrefix = (typeof LIFE_EVENT_PREFIXES)[number];
 
 /** Look up a question by its code (case-insensitive). */
 export function getQuestionByCode(code: string): Question | undefined {
@@ -120,8 +109,5 @@ export function getQuestionsByChannel(channel: QuestionChannel): Question[] {
   return questions.filter((q) => q.channel === channel);
 }
 
-/** True once every Life Event card in the box has been answered. */
-export function lifeEventCardsUsedUp(answeredCodes: string[]): boolean {
-  const used = new Set(answeredCodes);
-  return getQuestionsByChannel("life-event").every((q) => used.has(q.code));
-}
+/** Cards are drawn and read on the board; the app only counts how many have been played. */
+export const LIFE_EVENT_CARD_COUNT = getQuestionsByChannel("life-event").length;

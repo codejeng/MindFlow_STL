@@ -8,7 +8,7 @@ import ActionButton from "@/components/common/ActionButton";
 import { GateArt } from "@/components/common/StoryArt";
 import type { Player } from "@/context/GameContext";
 import { ASSIST_POINTS } from "@/data/finalPhase";
-import { Screen, PlayerAvatar, cardSx, PRIMARY, HEADING, TEXT, GOLD_TEXT } from "./PlayUI";
+import { Screen, PlayerAvatar, cardSx, PRIMARY, HEADING, TEXT, GOLD_TEXT } from "@/components/common/GameUI";
 
 /** helped: out with a Game Master's help, stayed: helped but still inside, alone: out without help */
 export interface AssistResult {

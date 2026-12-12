@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import { CHARACTERS, type Player } from "@/context/GameContext";
 
-// ─── Design tokens for the in-game screens ───────────────────────────────────
+// ─── Design tokens for the in-game and result screens ───────────────────────────────────
 export const PRIMARY = "#4E7B5E";
 export const ACCENT  = "#CF6B3E";
 export const HEADING = "#2C2218";
