@@ -12,9 +12,6 @@ import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import ShuffleRoundedIcon from "@mui/icons-material/ShuffleRounded";
 import DragIndicatorRoundedIcon from "@mui/icons-material/DragIndicatorRounded";
-import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
-import ChildCareRoundedIcon from "@mui/icons-material/ChildCareRounded";
-import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
 import { useState } from "react";
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
@@ -22,25 +19,6 @@ const BG      = "#FAF5EC";
 const PRIMARY = "#4E7B5E";
 const ACCENT  = "#CF6B3E";
 const CARD_BG = "#FFFFFF";
-
-// ─── Role helpers ─────────────────────────────────────────────────────────────
-function getRoleLabel(role: string): string {
-  if (role === "parent") return "ผู้ปกครอง";
-  if (role === "child")  return "ลูก";
-  return "เพื่อน";
-}
-
-function getRoleIcon(role: string) {
-  if (role === "parent") return <PersonRoundedIcon sx={{ fontSize: 13 }} />;
-  if (role === "child")  return <ChildCareRoundedIcon sx={{ fontSize: 13 }} />;
-  return <GroupsRoundedIcon sx={{ fontSize: 13 }} />;
-}
-
-function getRoleColor(role: string): string {
-  if (role === "parent") return PRIMARY;
-  if (role === "child")  return ACCENT;
-  return "#7C5CBF";
-}
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function OrderPage() {
@@ -180,7 +158,6 @@ export default function OrderPage() {
                   const player = players.find((p) => p.id === id);
                   if (!player) return null;
                   const char = CHARACTERS.find((c) => c.id === player.characterId) ?? CHARACTERS[0];
-                  const roleColor = getRoleColor(player.role);
 
                   return (
                     <Reorder.Item
@@ -251,20 +228,6 @@ export default function OrderPage() {
                           >
                             {player.name}
                           </Typography>
-                          <Box
-                            sx={{
-                              display: "inline-flex", alignItems: "center", gap: 0.5,
-                              mt: 0.4,
-                              backgroundColor: `${roleColor}14`,
-                              color: roleColor,
-                              borderRadius: 1.5, px: 0.9, py: 0.2,
-                            }}
-                          >
-                            {getRoleIcon(player.role)}
-                            <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, lineHeight: 1 }}>
-                              {getRoleLabel(player.role)}
-                            </Typography>
-                          </Box>
                         </Box>
 
                         {/* First indicator */}

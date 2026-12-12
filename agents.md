@@ -31,7 +31,7 @@ Use plain Thai or English text, MUI icons (`@mui/icons-material`), or SVG assets
 ## Navigation Flow
 
 ```
-/ (Home)  →  /select-deck  →  /setup  →  /order  →  /play  →  /summary
+/ (Home)  →  /setup  →  /intro  →  /mission-start  →  /mission  →  /play  →  /summary
 ```
 
 Back buttons must use explicit `router.push(previousRoute)` — not `router.back()` — so the flow is always predictable.

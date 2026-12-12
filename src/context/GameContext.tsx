@@ -37,9 +37,6 @@ export const OCE_META = {
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type PlayerRole = "parent" | "child" | "friend";
-export type AgeGroup   = "ประถม" | "ม.ต้น" | "ม.ปลาย" | "ทั่วไป";
-export type DeckCategory = "family" | "primary" | "secondary" | "university";
 export type MissionType = "life-event" | "challenge" | "good-moments" | "pass-the-heart" | "coin";
 
 // ─── Mission Types ────────────────────────────────────────────────────────────
@@ -68,6 +65,25 @@ export interface ChannelPlayRecord {
 }
 
 import { JohariQuadrant } from "@/data/adaptationGuides";
+import type { DoorThemeId, GameDoor, TraitId } from "@/data/doors";
+
+export interface GameRoom {
+  id: string;
+  name: string;
+  playerCount: number;
+  createdAt: number;
+}
+
+export interface PlayerExtras {
+  id?: string;
+  traits?: TraitId[];
+  otherTrait?: string;
+  doorId?: DoorThemeId;
+}
+
+export function makePlayerId(): string {
+  return `player-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
 
 export interface JohariResults {
   openness: JohariQuadrant;
@@ -78,8 +94,6 @@ export interface JohariResults {
 export interface Player {
   id: string;
   name: string;
-  role: PlayerRole;
-  ageGroup: AgeGroup;
   characterId: string;
   missions: PlayerMission[];     // 3 missions assigned at game start
   doorUnlocked: boolean;         // true when all missions completed at Mission Gate
@@ -93,6 +107,9 @@ export interface Player {
   peerCoins?: OCEScore;
   johariResults?: JohariResults;
   contextTag?: string;
+  traits: TraitId[];             // registration questionnaire answers
+  otherTrait?: string;           // free text for the "other" trait
+  doorId?: DoorThemeId;          // private identity door
 }
 
 export interface QuestionResult {
@@ -105,6 +122,8 @@ export interface QuestionResult {
 export type GamePhase = "setup" | "ordering" | "playing" | "finished";
 
 interface GameState {
+  room:             GameRoom | null;
+  doors:            GameDoor[];   // full 2N set (identity + decoy), shuffled
   players:          Player[];
   turnOrder:        string[];
   currentTurnIndex: number;
@@ -114,19 +133,19 @@ interface GameState {
   oceTotal:         OCEScore;   // aggregate across all players/turns
   timeLimit:        number;     // minutes
   gameStartTime:    number | null;
-  selectedDeck:     DeckCategory | null;
 }
 
 interface GameContextType extends GameState {
-  addPlayer:         (name: string, role: PlayerRole, ageGroup: AgeGroup, characterId: string) => void;
+  addPlayer:         (name: string, characterId: string, extras?: PlayerExtras) => void;
+  createRoom:        (room: GameRoom) => void;
+  setDoors:          (doors: GameDoor[]) => void;
   removePlayer:      (id: string) => void;
-  updatePlayer:      (id: string, updates: Partial<Pick<Player, "name" | "role" | "characterId">>) => void;
+  updatePlayer:      (id: string, updates: Partial<Pick<Player, "name" | "characterId">>) => void;
   setTurnOrder:      (order: string[]) => void;
   randomizeTurnOrder: () => void;
   setGamePhase:      (phase: GamePhase) => void;
   setTimeLimit:      (minutes: number) => void;
   setGameStartTime:  (time: number) => void;
-  setSelectedDeck:   (deck: DeckCategory) => void;
   usePassToken:      (playerId: string) => void;
   nextTurn:          () => void;
   prevTurn:          () => void;
@@ -171,6 +190,8 @@ export function useGame(): GameContextType {
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GameState>({
+    room:             null,
+    doors:            [],
     players:          [],
     turnOrder:        [],
     currentTurnIndex: 0,
@@ -180,16 +201,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
     oceTotal:         EMPTY_OCE(),
     timeLimit:        60,
     gameStartTime:    null,
-    selectedDeck:     null,
   });
 
-  const addPlayer = useCallback((name: string, role: PlayerRole, ageGroup: AgeGroup, characterId: string) => {
+  const addPlayer = useCallback((name: string, characterId: string, extras: PlayerExtras = {}) => {
     setState((prev) => {
       if (prev.players.length >= 5) return prev;
       const char = CHARACTERS.find((c) => c.id === characterId) ?? CHARACTERS[prev.players.length % CHARACTERS.length];
       const newPlayer: Player = {
-        id: `player-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        name, role, ageGroup,
+        id: extras.id ?? makePlayerId(),
+        name,
         characterId: char.id,
         missions: [],
         doorUnlocked: false,
@@ -200,9 +220,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
           selfReflectionTags: [],
           passTokens: 2,
         },
+        traits: extras.traits ?? [],
+        otherTrait: extras.otherTrait,
+        doorId: extras.doorId,
       };
       return { ...prev, players: [...prev.players, newPlayer] };
     });
+  }, []);
+
+  const createRoom = useCallback((room: GameRoom) => {
+    setState((prev) => ({ ...prev, room }));
+  }, []);
+
+  const setDoors = useCallback((doors: GameDoor[]) => {
+    setState((prev) => ({ ...prev, doors }));
   }, []);
 
   const removePlayer = useCallback((id: string) => {
@@ -210,7 +241,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updatePlayer = useCallback(
-    (id: string, updates: Partial<Pick<Player, "name" | "role" | "characterId">>) => {
+    (id: string, updates: Partial<Pick<Player, "name" | "characterId">>) => {
       setState((prev) => ({
         ...prev,
         players: prev.players.map((p) => (p.id === id ? { ...p, ...updates } : p)),
@@ -235,7 +266,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const setGamePhase    = useCallback((phase: GamePhase)    => setState((prev) => ({ ...prev, gamePhase: phase })), []);
   const setTimeLimit    = useCallback((minutes: number)     => setState((prev) => ({ ...prev, timeLimit: minutes })), []);
   const setGameStartTime = useCallback((time: number)       => setState((prev) => ({ ...prev, gameStartTime: time })), []);
-  const setSelectedDeck  = useCallback((deck: DeckCategory) => setState((prev) => ({ ...prev, selectedDeck: deck })), []);
 
   const usePassToken = useCallback((playerId: string) => {
     setState((prev) => ({
@@ -296,12 +326,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resetGame = useCallback(() => {
-    setState((prev) => ({
+    setState({
+      room: null, doors: [],
       players: [], turnOrder: [], currentTurnIndex: 0,
       gamePhase: "setup", questionHistory: [], channelHistory: [],
       oceTotal: EMPTY_OCE(),
-      timeLimit: 60, gameStartTime: null, selectedDeck: prev.selectedDeck,
-    }));
+      timeLimit: 60, gameStartTime: null,
+    });
   }, []);
 
   // ── Mission System Functions ──────────────────────────────────────────────
@@ -452,8 +483,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
     <GameContext.Provider value={{
       ...state,
       addPlayer, removePlayer, updatePlayer,
+      createRoom, setDoors,
       setTurnOrder, randomizeTurnOrder,
-      setGamePhase, setTimeLimit, setGameStartTime, setSelectedDeck,
+      setGamePhase, setTimeLimit, setGameStartTime,
       usePassToken, nextTurn, prevTurn, getCurrentPlayer,
       recordTurnResult, finishGame, resetGame,
       assignMissions,

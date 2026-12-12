@@ -1,15 +1,19 @@
 "use client";
-import { Box, Typography, Button } from "@mui/material";
+import { Box, ButtonBase, Typography, Button } from "@mui/material";
 import { motion } from "framer-motion";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import BackspaceRoundedIcon from "@mui/icons-material/BackspaceRounded";
+import { LIFE_EVENT_PREFIXES, type LifeEventPrefix } from "@/data/questions";
 
 const BG_CARD = "#FFFFFF";
 const PRIMARY = "#3B9AB8"; // Life Event Blue
+const PREFIX_LENGTH = 2;
+const EXPECTED_DIGITS = 2;
 
 interface Props {
   channelName: string;
-  prefix: string;
+  prefix: LifeEventPrefix | null;
+  onPrefixChange: (prefix: LifeEventPrefix) => void;
   selectedNumberStr: string;
   setSelectedNumberStr: (v: string | ((p: string) => string)) => void;
   inputError: string;
@@ -19,13 +23,11 @@ interface Props {
 }
 
 export default function LobbyScreen({
-  channelName, prefix, selectedNumberStr, setSelectedNumberStr,
+  channelName, prefix, onPrefixChange, selectedNumberStr, setSelectedNumberStr,
   inputError, setInputError, onSubmit, onBack,
 }: Props) {
-  const expectedDigits = ["PC", "PP", "SC", "SP"].includes(prefix) ? 2 : 3;
-
   const handleKey = (key: string) => {
-    if (selectedNumberStr.length >= expectedDigits) return; // allow exact number of digits
+    if (selectedNumberStr.length >= EXPECTED_DIGITS) return; // allow exact number of digits
     setSelectedNumberStr((p: string) => p + key);
     setInputError("");
   };
@@ -35,13 +37,11 @@ export default function LobbyScreen({
     setInputError("");
   };
 
-  const codeChars = (prefix + selectedNumberStr).split("");
-  const totalSlots = prefix.length + expectedDigits;
-  
-  // Pad with empty strings
-  while (codeChars.length < totalSlots) {
-    codeChars.push("");
-  }
+  // Fixed slots: 2 letters from the card, then 2 digits
+  const codeChars = [
+    ...(prefix ?? "").padEnd(PREFIX_LENGTH),
+    ...selectedNumberStr.padEnd(EXPECTED_DIGITS),
+  ].map((c) => c.trim());
 
   return (
     <motion.div key="lobby" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}
@@ -70,13 +70,38 @@ export default function LobbyScreen({
           {channelName}
         </Typography>
         <Typography variant="body2" sx={{ color: "#7A6248", mb: 4 }}>
-          กรอกรหัสการ์ดที่คุณจั่วได้
+          เลือกตัวอักษรบนการ์ดที่จั่วได้ แล้วใส่ตัวเลข
         </Typography>
+
+        {/* Card letters */}
+        <Box role="radiogroup" aria-label="ตัวอักษรบนการ์ด" sx={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 1, maxWidth: 280, mx: "auto", mb: 3 }}>
+          {LIFE_EVENT_PREFIXES.map((p) => {
+            const active = p === prefix;
+            return (
+              <ButtonBase
+                key={p}
+                role="radio"
+                aria-checked={active}
+                onClick={() => { onPrefixChange(p); setInputError(""); }}
+                sx={{
+                  height: 48, borderRadius: "14px", fontFamily: "inherit",
+                  fontWeight: 800, fontSize: "1.05rem",
+                  backgroundColor: active ? PRIMARY : "#FFFFFF",
+                  color: active ? "#FFFFFF" : "#7A6248",
+                  border: `2px solid ${active ? PRIMARY : "#EDE3D8"}`,
+                  transition: "all 0.15s",
+                }}
+              >
+                {p}
+              </ButtonBase>
+            );
+          })}
+        </Box>
 
         {/* Number Boxes */}
         <Box sx={{ display: "flex", justifyContent: "center", gap: 1.5, mb: 3 }}>
           {codeChars.map((char, i) => {
-            const isPrefix = i < prefix.length;
+            const isPrefix = i < PREFIX_LENGTH;
             return (
               <Box
                 key={i}
@@ -98,7 +123,7 @@ export default function LobbyScreen({
         </Box>
 
         <Typography variant="caption" sx={{ color: "#B0A090", mb: 4, display: "block" }}>
-          เช่น PC01, GM001, CH001, PH001
+          เช่น PC01, PP05, SC12, SP18
         </Typography>
 
         {/* Numpad */}
@@ -125,7 +150,7 @@ export default function LobbyScreen({
           </Typography>
         )}
 
-        <Button variant="contained" fullWidth disabled={selectedNumberStr.length !== expectedDigits} onClick={onSubmit}
+        <Button variant="contained" fullWidth disabled={!prefix || selectedNumberStr.length !== EXPECTED_DIGITS} onClick={onSubmit}
           component={motion.button} whileTap={{ scale: 0.97 }}
           sx={{
             py: 1.85, borderRadius: 4, fontWeight: 800, fontSize: "1.1rem",

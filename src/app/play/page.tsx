@@ -6,7 +6,7 @@ import { AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useGame, CHARACTERS, EMPTY_OCE, type OCEScore, type MissionType } from "@/context/GameContext";
 import { getQuestionByCode } from "@/data/questions";
-import type { Question } from "@/data/questions";
+import type { LifeEventPrefix, Question } from "@/data/questions";
 import GlobalTimer from "@/components/common/GlobalTimer";
 import PageTransition from "@/components/common/PageTransition";
 import CSSParticles from "@/components/common/CSSParticles";
@@ -57,12 +57,12 @@ export default function PlayPage() {
     randomizeTurnOrder,
     areAllDoorsUnlocked,
     recordChannelPlay,
-    selectedDeck,
   } = useGame();
 
   const [playState, setPlayState]         = useState<PlayState>("turn");
   const [currentQuestion, setCurrentQuestion] = useState<Question | null>(null);
   const [selectedChannel, setSelectedChannel] = useState<string | null>(null);
+  const [cardPrefix, setCardPrefix]       = useState<LifeEventPrefix | null>(null);
   const [selectedNumberStr, setSelectedNumberStr] = useState("");
   const [inputError, setInputError]       = useState("");
   const [selectedTag, setSelectedTag]     = useState<string | null>(null);
@@ -74,33 +74,6 @@ export default function PlayPage() {
 
   const currentPlayer = getCurrentPlayer();
   const char = CHARACTERS.find((c) => c.id === currentPlayer?.characterId);
-
-  const getCardPrefix = useCallback(() => {
-    const isChild = currentPlayer?.role === "child";
-
-    if (selectedDeck === "primary") {
-      return isChild ? "PC" : "PP";
-    } else if (selectedDeck === "secondary") {
-      return isChild ? "SC" : "SP";
-    }
-
-    // Legacy fallbacks
-    switch (selectedDeck) {
-      case "family": return "PC";
-      case "university": return "SP";
-      default: return isChild ? "PC" : "PP";
-    }
-  }, [selectedDeck, currentPlayer?.role]);
-
-  // Get the appropriate code prefix for non-life-event channels
-  const getChannelCodePrefix = useCallback((channelId: string) => {
-    switch (channelId) {
-      case "good-moments": return "GM";
-      case "challenge-moments": return "CH";
-      case "pass-the-heart": return "PH";
-      default: return getCardPrefix(); // life-event uses player prefix
-    }
-  }, [getCardPrefix]);
 
   // Player selected a channel
   const handleSelectChannel = useCallback((channelId: string) => {
@@ -116,39 +89,23 @@ export default function PlayPage() {
       setPlayState("pass_the_heart_target");
     } else {
       // life-event goes through lobby for card code entry
+      setCardPrefix(null);
       setPlayState("lobby");
     }
   }, [players, currentPlayer]);
 
   const handleCodeSubmit = useCallback(() => {
-    const isLifeEvent = selectedChannel === "life-event";
-    const prefix = isLifeEvent ? getCardPrefix() : getChannelCodePrefix(selectedChannel ?? "");
-    const expectedDigits = ["PC", "PP", "SC", "SP"].includes(prefix) ? 2 : 3;
+    if (!cardPrefix) { setInputError("กรุณาเลือกตัวอักษรบนการ์ด"); return; }
+    if (selectedNumberStr.length !== 2) { setInputError("กรุณาใส่ตัวเลข 2 หลัก"); return; }
 
-    if (!selectedNumberStr || selectedNumberStr.length !== expectedDigits) {
-      setInputError(`กรุณาใส่ตัวเลข ${expectedDigits} หลัก`);
-      return;
-    }
-
-    const fullCode = `${prefix}${selectedNumberStr}`;
-
-    let q = getQuestionByCode(fullCode);
-
-    // Fallback for life-event codes
-    if (!q && isLifeEvent) {
-      // Try with generic PC/PP/SC/SP prefix
-      q = getQuestionByCode(`${prefix}${selectedNumberStr}`);
-      if (!q && prefix.length > 1) {
-        q = getQuestionByCode(`${prefix[0]}${selectedNumberStr}`);
-      }
-    }
-
+    const fullCode = `${cardPrefix}${selectedNumberStr}`;
+    const q = getQuestionByCode(fullCode);
     if (!q) { setInputError("ไม่พบรหัส " + fullCode); return; }
 
     setCurrentQuestion(q);
     setInputError("");
     setPlayState("scenario");
-  }, [selectedNumberStr, selectedChannel, getCardPrefix, getChannelCodePrefix]);
+  }, [cardPrefix, selectedNumberStr]);
 
   // Handle finishing a turn with mission progress tracking
   const handleFinishTurnWithTracking = useCallback(() => {
@@ -253,6 +210,7 @@ export default function PlayPage() {
     // We record the target, then pretend we are doing a Life Event
     setTargetUpdatePlayerId(targetPlayerId);
     setSelectedChannel("life-event"); // Switch channel so they play Life Event
+    setCardPrefix(null);
     setPlayState("lobby");
   }, [currentPlayer]);
 
@@ -368,7 +326,8 @@ export default function PlayPage() {
                   : selectedChannel === "pass-the-heart" ? "Pass The Heart"
                   : "Mission Gate"
                 }
-                prefix={getChannelCodePrefix(selectedChannel ?? "")}
+                prefix={cardPrefix}
+                onPrefixChange={setCardPrefix}
                 selectedNumberStr={selectedNumberStr}
                 setSelectedNumberStr={setSelectedNumberStr}
                 inputError={inputError}

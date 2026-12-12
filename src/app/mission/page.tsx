@@ -81,7 +81,7 @@ export default function MissionPage() {
           <Box sx={{ mb: 2 }}>
             {currentIdx === 0 && (
               <Button
-                onClick={() => router.push("/order")}
+                onClick={() => router.push("/mission-start")}
                 startIcon={<ArrowBackRoundedIcon />}
                 sx={{
                   color: "#7A6248", textTransform: "none", fontWeight: 600,
@@ -172,18 +172,6 @@ export default function MissionPage() {
                   <Typography fontWeight={900} sx={{ color: "#2C2218", fontSize: "1.25rem", lineHeight: 1.2 }}>
                     {currentPlayer.name}
                   </Typography>
-                  <Box
-                    sx={{
-                      display: "inline-flex", alignItems: "center", gap: 0.5, mt: 0.4,
-                      backgroundColor: `${char.baseColor}18`,
-                      color: char.baseColor,
-                      borderRadius: 1.5, px: 1, py: 0.2,
-                    }}
-                  >
-                    <Typography sx={{ fontSize: "0.72rem", fontWeight: 700 }}>
-                      {currentPlayer.role === "parent" ? "ผู้ปกครอง" : currentPlayer.role === "child" ? "ลูก" : "เพื่อน"}
-                    </Typography>
-                  </Box>
                 </Box>
               </Box>
 

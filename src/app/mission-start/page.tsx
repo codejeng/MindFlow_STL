@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import PageTransition from "@/components/common/PageTransition";
 import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
 import { useGame, CHARACTERS } from "@/context/GameContext";
+import PassPhoneIllustration from "@/components/common/PassPhoneIllustration";
 
 const BG = "#FAF5EC";
 const PRIMARY = "#4E7B5E";
@@ -20,30 +21,6 @@ const CSSPlayers = () => (
     </Box>
     <Box component={motion.div} animate={{ y: [0,-8,0] }} transition={{ duration: 2.5, repeat: Infinity, delay: 1.6 }} sx={{ width: 60, height: 60, borderRadius: "50%", backgroundColor: "#7C5CBF", position: "relative", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 6px 16px rgba(124,92,191,0.4)" }}>
       <PersonRoundedIcon sx={{ color: "white", fontSize: "2.2rem" }} />
-    </Box>
-  </Box>
-);
-
-const CSSPhoneWithArrows = () => (
-  <Box sx={{ position: "relative", width: 200, height: 200, mx: "auto", display: "flex", alignItems: "center", justifyContent: "center" }}>
-    {/* Rotating Arrows */}
-    <Box component={motion.div} animate={{ rotate: 360 }} transition={{ duration: 8, repeat: Infinity, ease: "linear" }} sx={{ position: "absolute", width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}>
-       <svg width="300" height="300" viewBox="0 0 100 100" fill="none" stroke="#C8BAA8" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-         <path d="M 10 50 A 40 40 0 0 1 50 10" />
-         <polygon fill="#C8BAA8" points="50,4 58,10 50,16" />
-         <path d="M 90 50 A 40 40 0 0 1 50 90" />
-         <polygon fill="#C8BAA8" points="50,96 42,90 50,84" />
-       </svg>
-    </Box>
-    
-    {/* Phone */}
-    <Box component={motion.div} animate={{ rotate: [-5, 5, -5] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }} sx={{ width: 60, height: 100, backgroundColor: "#2C2218", borderRadius: 0.5, position: "relative", border: "4px solid #2C2218", boxShadow: "0 10px 25px rgba(0,0,0,0.15)" }}>
-      <Box sx={{ width: "100%", height: "100%", backgroundColor: "#FAF5EC", borderRadius: 0.5, p: 0.5 }}>
-        <Box sx={{ width: 20, height: 4, backgroundColor: "#2C2218", borderRadius: 0.5, mx: "auto", mt: 0.5, mb: 1 }} />
-        <Box sx={{ width: "80%", height: 6, backgroundColor: "#D9B890", borderRadius: 0.5, mx: "auto", mb: 0.5 }} />
-        <Box sx={{ width: "60%", height: 6, backgroundColor: "#D9B890", borderRadius: 0.5, mx: "auto", mb: 0.5 }} />
-        <Box sx={{ width: "90%", height: 6, backgroundColor: "#D9B890", borderRadius: 0.5, mx: "auto", mb: 0.5 }} />
-      </Box>
     </Box>
   </Box>
 );
@@ -102,7 +79,7 @@ export default function MissionStartPage() {
               เพื่อดูภารกิจของตนเอง
             </Typography>
 
-            <CSSPhoneWithArrows />
+            <PassPhoneIllustration />
 
             <Box sx={{ mt: 5 }}>
               <Button

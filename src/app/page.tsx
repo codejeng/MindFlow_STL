@@ -147,7 +147,7 @@ export default function Home() {
 
           {/* เล่นเกม */}
           <Button variant="contained" fullWidth size="large"
-            onClick={() => router.push("/select-deck")}
+            onClick={() => router.push("/setup")}
             component={motion.button}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.97 }}
@@ -172,7 +172,29 @@ export default function Home() {
             เล่นเกม
           </Button>
 
-
+          {/* วิธีการเล่น */}
+          <Button variant="contained" fullWidth size="large"
+            onClick={() => router.push("/guide")}
+            component={motion.button}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.97 }}
+            startIcon={<ImportContactsRoundedIcon sx={{ fontSize: "1.4rem !important" }} />}
+            endIcon={<ChevronRightRoundedIcon sx={{ fontSize: "1.5rem !important", opacity: 0.7 }} />}
+            sx={{
+              py: 2, px: 3, borderRadius: "20px",
+              fontSize: "1.1rem", fontWeight: 800, textTransform: "none",
+              justifyContent: "space-between",
+              background: "rgba(255,255,255,0.9)",
+              color: "#5A4A36",
+              boxShadow: "0 6px 20px rgba(0,0,0,0.06)",
+              border: "1px solid rgba(180,155,120,0.18)",
+              letterSpacing: "0.02em",
+              "& .MuiButton-startIcon": { mr: 1.5, ml: 0, color: "#A88D6F" },
+              "& .MuiButton-endIcon": { ml: "auto", color: "#A88D6F" },
+              "&:hover": { background: "#FFFFFF", boxShadow: "0 8px 25px rgba(0,0,0,0.09)" },
+            }}>
+            วิธีการเล่น
+          </Button>
 
           {/* ปรึกษาผู้เชี่ยวชาญ */}
           <Button variant="contained" fullWidth size="large"

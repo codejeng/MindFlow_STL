@@ -143,6 +143,10 @@ const questions: Question[] = RAW_QUESTIONS.map((q, i) => ({ ...q, id: i + 1 }))
 
 export default questions;
 
+/** Letters printed on the physical Life Event cards. */
+export const LIFE_EVENT_PREFIXES = ["PC", "PP", "SC", "SP"] as const;
+export type LifeEventPrefix = (typeof LIFE_EVENT_PREFIXES)[number];
+
 /** Look up a question by its code (case-insensitive). */
 export function getQuestionByCode(code: string): Question | undefined {
   return questions.find((q) => q.code.toLowerCase() === code.toLowerCase());

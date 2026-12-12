@@ -51,7 +51,7 @@ export default function TargetPlayerSelectScreen({ currentPlayer, players, onSel
             <Box sx={{ width: 40, height: 40, borderRadius: "50%", backgroundColor: PRIMARY + "20", color: PRIMARY, display: "flex", alignItems: "center", justifyContent: "center" }}>
               {p.name.charAt(0)}
             </Box>
-            {p.name} ({p.role === "child" ? "ลูก/นักเรียน" : "ผู้ปกครอง/ครู"})
+            {p.name}
           </Button>
         ))}
       </Box>

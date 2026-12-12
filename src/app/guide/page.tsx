@@ -87,7 +87,7 @@ const flip: Variants = {
 export default function GuidePage() {
   const router = useRouter();
   const [[index, dir], setState] = useState<[number, number]>([0, 0]);
-  const pages = buildPages(() => router.push("/select-deck"));
+  const pages = buildPages(() => router.push("/setup"));
   const total = pages.length;
 
   const paginate = useCallback(
