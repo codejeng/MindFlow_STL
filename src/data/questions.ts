@@ -54,27 +54,6 @@ const RAW_QUESTIONS: Omit<Question, "id">[] = [
   { code: "PC17", ageGroup: "ครอบครัว", channel: "life-event", text: "เวลาคุณมีปัญหา คุณอยากคุยกับใครก่อน?" },
   { code: "PC18", ageGroup: "ครอบครัว", channel: "life-event", text: "ถ้าครอบครัวของคุณเป็นทีมกีฬา คุณคิดว่าตัวเองมีหน้าที่อะไรในทีม?" },
 
-  // ─── Life Event Questions — Primary Cards (PP01-PP18) ──────────────────────
-  // 18 reflection questions for the Primary (ประถมศึกษา) deck
-  { code: "PP01", ageGroup: "ประถม", channel: "life-event", text: "ตอนอายุเท่าลูก คุณเป็นเด็กแบบไหน?" },
-  { code: "PP02", ageGroup: "ประถม", channel: "life-event", text: "อะไรคือสิ่งที่คุณอยากให้ลูกเรียนรู้จากตัวคุณ? เพราะอะไร?" },
-  { code: "PP03", ageGroup: "ประถม", channel: "life-event", text: "เรื่องไหนที่คุณภูมิใจในตัวเองมากที่สุดในชีวิต?" },
-  { code: "PP04", ageGroup: "ประถม", channel: "life-event", text: "มีครั้งไหนที่ลูกสอนอะไรคุณโดยที่เขาไม่รู้ตัว?" },
-  { code: "PP05", ageGroup: "ประถม", channel: "life-event", text: "มีเรื่องอะไรที่คุณอยากบอกลูก แต่ยังไม่เคยพูด?" },
-  { code: "PP06", ageGroup: "ประถม", channel: "life-event", text: "อะไรคือความกังวลที่คุณมีต่อลูกมากที่สุด?" },
-  { code: "PP07", ageGroup: "ประถม", channel: "life-event", text: "มีเรื่องไหนที่คุณคิดว่าลูกอาจเข้าใจคุณผิด?" },
-  { code: "PP08", ageGroup: "ประถม", channel: "life-event", text: "มีเรื่องอะไรที่คุณอยากให้คนในครอบครัวรับฟังมากขึ้น?" },
-  { code: "PP09", ageGroup: "ประถม", channel: "life-event", text: "ถ้าลูกกำลังเสียใจ คุณคิดว่าคำพูดแบบไหนช่วยเขาได้มากที่สุด?" },
-  { code: "PP10", ageGroup: "ประถม", channel: "life-event", text: "มีครั้งไหนที่ลูกสอนอะไรคุณโดยที่เขาไม่รู้ตัว?" },
-  { code: "PP11", ageGroup: "ประถม", channel: "life-event", text: "คุณคิดว่าเด็กยุคนี้เจอเรื่องยากอะไรที่ต่างจากสมัยคุณ?" },
-  { code: "PP12", ageGroup: "ประถม", channel: "life-event", text: "ถ้าคุณกลับไปเป็นเด็กอีกครั้ง คุณอยากให้ผู้ใหญ่เข้าใจอะไรเกี่ยวกับคุณ?" },
-  { code: "PP13", ageGroup: "ประถม", channel: "life-event", text: "คุณคิดว่าลูกต้องการอะไรจากคุณมากกว่าที่คุณให้ในตอนนี้?" },
-  { code: "PP14", ageGroup: "ประถม", channel: "life-event", text: "ช่วงเวลาไหนที่คุณมีความสุขที่สุดกับลูก?" },
-  { code: "PP15", ageGroup: "ประถม", channel: "life-event", text: "ถ้ามีเวลาอยู่กับลูกเพิ่มอีก 1 ชั่วโมงต่อวัน คุณอยากทำอะไร?" },
-  { code: "PP16", ageGroup: "ประถม", channel: "life-event", text: "คุณอยากให้ลูกจดจำครอบครัวนี้ในแบบไหน?" },
-  { code: "PP17", ageGroup: "ประถม", channel: "life-event", text: "มีเรื่องอะไรที่คุณอยากทำร่วมกับลูกก่อนที่เขาจะโต?" },
-  { code: "PP18", ageGroup: "ประถม", channel: "life-event", text: "ถ้าครอบครัวของคุณเป็นทีมกีฬา คุณคิดว่าลูกมีบทบาทอะไรในทีม?" },
-
   // ─── Life Event Questions — Secondary Cards (SC01-SC18) ──────────────────────
   // 18 reflection questions for the Secondary (มัธยมศึกษา) deck
   { code: "SC01", ageGroup: "มัธยม", channel: "life-event", text: "ตอนนี้ในกลุ่มเพื่อน คุณคิดว่าตัวเองเป็นคนแบบไหน? เพราะอะไร?" },
@@ -95,27 +74,6 @@ const RAW_QUESTIONS: Omit<Question, "id">[] = [
   { code: "SC16", ageGroup: "มัธยม", channel: "life-event", text: "มีเรื่องอะไรที่คุณอยากให้พ่อแม่เข้าใจเกี่ยวกับคุณมากขึ้น? เพราะอะไร?" },
   { code: "SC17", ageGroup: "มัธยม", channel: "life-event", text: "เวลาที่คุณมีปัญหา คุณอยากให้พ่อแม่ทำอะไรมากที่สุด? เพราะอะไร?" },
   { code: "SC18", ageGroup: "มัธยม", channel: "life-event", text: "มีเรื่องอะไรที่คุณแกล้งทำเป็นโอเค ทั้งที่จริงไม่โอเค?" },
-
-  // ─── Life Event Questions — University Cards (SP01-SP18) ──────────────────────
-  // 18 reflection questions for the University/General (นักศึกษา) deck
-  { code: "SP01", ageGroup: "นักศึกษา", channel: "life-event", text: "เมื่อคุณเป็นวัยรุ่น คุณเป็นคนแบบไหน?" },
-  { code: "SP02", ageGroup: "นักศึกษา", channel: "life-event", text: "อะไรคือบทเรียนสำคัญที่สุดที่คุณเรียนรู้จากชีวิตจนถึงวันนี้? เพราะอะไร?" },
-  { code: "SP03", ageGroup: "นักศึกษา", channel: "life-event", text: "คุณคิดว่าค่านิยมใดสำคัญที่สุดที่อยากส่งต่อให้ลูก? เพราะอะไร?" },
-  { code: "SP04", ageGroup: "นักศึกษา", channel: "life-event", text: "ถ้าย้อนเวลากลับไปได้ คุณอยากบอกอะไรกับตัวเองตอนอายุเท่าลูก?" },
-  { code: "SP05", ageGroup: "นักศึกษา", channel: "life-event", text: "มีเรื่องอะไรที่คุณกำลังพยายามพัฒนาตัวเองอยู่ในปัจจุบัน?" },
-  { code: "SP06", ageGroup: "นักศึกษา", channel: "life-event", text: "คุณคิดว่าจุดแข็งที่สุดของตัวเองในบทบาทพ่อแม่คืออะไร? เพราะอะไร?" },
-  { code: "SP07", ageGroup: "นักศึกษา", channel: "life-event", text: "เรื่องอะไรเกี่ยวกับลูกที่ทำให้คุณภูมิใจที่สุด? เพราะอะไร?" },
-  { code: "SP08", ageGroup: "นักศึกษา", channel: "life-event", text: "เรื่องอะไรเกี่ยวกับลูกที่คุณเป็นห่วงมากที่สุดในตอนนี้? เพราะอะไร?" },
-  { code: "SP09", ageGroup: "นักศึกษา", channel: "life-event", text: "มีเรื่องอะไรที่คุณอยากบอกลูก แต่ยังไม่เคยพูด?" },
-  { code: "SP10", ageGroup: "นักศึกษา", channel: "life-event", text: "ช่วงไหนที่คุณรู้สึกว่าการเป็นพ่อแม่เป็นเรื่องท้าทายที่สุด? เพราะอะไร?" },
-  { code: "SP11", ageGroup: "นักศึกษา", channel: "life-event", text: "มีครั้งไหนที่ลูกทำให้คุณมองโลกต่างไปจากเดิม? เพราะอะไร?" },
-  { code: "SP12", ageGroup: "นักศึกษา", channel: "life-event", text: "อะไรคือสิ่งที่คุณอยากให้ลูกเข้าใจเกี่ยวกับตัวคุณมากขึ้น? เพราะอะไร?" },
-  { code: "SP13", ageGroup: "นักศึกษา", channel: "life-event", text: "คุณคิดว่าลูกต้องการอะไรจากคุณมากที่สุดในช่วงวัยนี้? เพราะอะไร?" },
-  { code: "SP14", ageGroup: "นักศึกษา", channel: "life-event", text: "เวลาลูกมีปัญหา คุณอยากเป็นคนแบบไหนสำหรับเขา? เพราะอะไร?" },
-  { code: "SP15", ageGroup: "นักศึกษา", channel: "life-event", text: "คุณคิดว่าครอบครัวของคุณมีจุดแข็งเรื่องอะไร? เพราะอะไร?" },
-  { code: "SP16", ageGroup: "นักศึกษา", channel: "life-event", text: "มีเรื่องอะไรที่คุณอยากทำร่วมกับลูกก่อนที่เขาจะโตเป็นผู้ใหญ่? เพราะอะไร?" },
-  { code: "SP17", ageGroup: "นักศึกษา", channel: "life-event", text: "คุณคิดว่าวัยรุ่นในปัจจุบันต้องเผชิญแรงกดดันอะไรที่ต่างจากสมัยคุณ?" },
-  { code: "SP18", ageGroup: "นักศึกษา", channel: "life-event", text: "ถ้าคุณเป็นลูกของตัวเอง คุณคิดว่าคุณอยากให้พ่อแม่คนนี้ปรับอะไรบ้าง?" },
 
   // ─── Good Moments Questions (GM001-GM005) ───────────────────────────────────
   { code: "GM001", ageGroup: "all", channel: "good-moments", text: "เล่าเรื่องที่คุณภูมิใจที่สุดในสัปดาห์นี้" },
@@ -144,7 +102,7 @@ const questions: Question[] = RAW_QUESTIONS.map((q, i) => ({ ...q, id: i + 1 }))
 export default questions;
 
 /** Letters printed on the physical Life Event cards. */
-export const LIFE_EVENT_PREFIXES = ["PC", "PP", "SC", "SP"] as const;
+export const LIFE_EVENT_PREFIXES = ["PC", "SC"] as const;
 export type LifeEventPrefix = (typeof LIFE_EVENT_PREFIXES)[number];
 
 /** Look up a question by its code (case-insensitive). */

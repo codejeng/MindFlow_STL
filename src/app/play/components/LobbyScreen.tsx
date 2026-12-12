@@ -74,7 +74,7 @@ export default function LobbyScreen({
         </Typography>
 
         {/* Card letters */}
-        <Box role="radiogroup" aria-label="ตัวอักษรบนการ์ด" sx={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 1, maxWidth: 280, mx: "auto", mb: 3 }}>
+        <Box role="radiogroup" aria-label="ตัวอักษรบนการ์ด" sx={{ display: "grid", gridTemplateColumns: `repeat(${LIFE_EVENT_PREFIXES.length},1fr)`, gap: 1, maxWidth: 280, mx: "auto", mb: 3 }}>
           {LIFE_EVENT_PREFIXES.map((p) => {
             const active = p === prefix;
             return (
@@ -123,7 +123,7 @@ export default function LobbyScreen({
         </Box>
 
         <Typography variant="caption" sx={{ color: "#B0A090", mb: 4, display: "block" }}>
-          เช่น PC01, PP05, SC12, SP18
+          เช่น PC01, SC12
         </Typography>
 
         {/* Numpad */}
