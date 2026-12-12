@@ -37,7 +37,6 @@ export default function SetupPage() {
   } = useGame();
 
   const [step, setStep]               = useState<Step>("room");
-  const [roomName, setRoomName]       = useState("Mindflow #01");
   const [playerCount, setPlayerCount] = useState(4);
   const [index, setIndex]             = useState(0);
   const [draft, setDraft]             = useState<PlayerDraft>(() => emptyDraft([]));
@@ -47,7 +46,7 @@ export default function SetupPage() {
 
   const handleCreateRoom = () => {
     resetGame();
-    createRoom({ id: makeRoomId(), name: roomName.trim(), playerCount, createdAt: Date.now() });
+    createRoom({ id: makeRoomId(), playerCount, createdAt: Date.now() });
     setIndex(0);
     setDraft(emptyDraft([]));
     setPending(null);
@@ -105,9 +104,7 @@ export default function SetupPage() {
       >
         {step === "room" && (
           <RoomStep
-            roomName={roomName}
             playerCount={playerCount}
-            onRoomNameChange={setRoomName}
             onPlayerCountChange={setPlayerCount}
             onBack={() => router.push("/")}
             onCreate={handleCreateRoom}

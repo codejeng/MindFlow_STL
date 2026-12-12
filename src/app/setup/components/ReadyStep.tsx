@@ -96,7 +96,7 @@ export default function ReadyStep({ room, players, doorCount, onStart }: ReadySt
         </Box>
 
         <Typography sx={{ color: MUTED, fontSize: "0.78rem", textAlign: "center", mt: 2, pt: 1.75, borderTop: `1px solid ${BORDER}` }}>
-          ห้อง {room.name} · รหัสห้อง {room.id}
+          รหัสห้อง {room.id}
         </Typography>
       </Box>
     </SetupShell>

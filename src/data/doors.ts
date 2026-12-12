@@ -101,6 +101,20 @@ export function buildGameDoors(identity: { playerId: string; doorId: DoorThemeId
   ]);
 }
 
+/** Letter shown on the puzzle grid. Follows the shuffled order, so it is stable for the whole game. */
+export function doorLetter(index: number): string {
+  return String.fromCharCode(65 + index);
+}
+
+/** player id -> door they were matched with */
+export type DoorGuess = Record<string, DoorThemeId>;
+
+/** Every player's door has to be right in the same attempt. */
+export function isGuessCorrect(doors: GameDoor[], guess: DoorGuess): boolean {
+  const owned = doors.filter((d) => d.ownerId !== null);
+  return owned.length > 0 && owned.every((d) => guess[d.ownerId as string] === d.id);
+}
+
 export function makeRoomId(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   return "MF-" + Array.from({ length: 4 }, () => pickRandom(chars.split(""))).join("");

@@ -66,10 +66,28 @@ export interface ChannelPlayRecord {
 
 import { JohariQuadrant } from "@/data/adaptationGuides";
 import type { DoorThemeId, GameDoor, TraitId } from "@/data/doors";
+import type { HintRecord } from "@/data/hints";
+
+// ─── Game Master ──────────────────────────────────────────────────────────────
+
+export type AbilityId = "path" | "card";
+
+/**
+ * Uses a Game Master gets per turn. A turn is the Game Master's own turn in the
+ * order: the uses refill when it comes round and can be spent at any moment
+ * until then, including while a friend is playing. See `nextTurn`.
+ */
+export const ABILITY_USES_PER_TURN = 2;
+
+export interface AbilityRecord {
+  playerId: string;   // the Game Master
+  ability: AbilityId;
+  targetId: string;   // the friend being helped
+  turnNumber: number;
+}
 
 export interface GameRoom {
   id: string;
-  name: string;
   playerCount: number;
   createdAt: number;
 }
@@ -96,8 +114,9 @@ export interface Player {
   name: string;
   characterId: string;
   missions: PlayerMission[];     // 3 missions assigned at game start
-  doorUnlocked: boolean;         // true when all missions completed at Mission Gate
-  heartCoins: number;            // tracked for display/dashboard
+  missionGatePassed: boolean;    // stays true, so the puzzle opens straight away next time
+  exitedAt: number | null;       // when they left the maze; set means Game Master
+  abilityUsesLeft: number;       // Game Master uses left this turn
   stats: {
     questionsAnswered: number;
     oceTotal: OCEScore;           // running total of peer-given scores
@@ -127,13 +146,18 @@ interface GameState {
   players:          Player[];
   turnOrder:        string[];
   currentTurnIndex: number;
+  turnNumber:       number;     // turns played since the start, never wraps
   gamePhase:        GamePhase;
   questionHistory:  QuestionResult[];
   channelHistory:   ChannelPlayRecord[];  // tracks every channel play
+  hintHistory:      HintRecord[];
+  abilityHistory:   AbilityRecord[];
   oceTotal:         OCEScore;   // aggregate across all players/turns
   timeLimit:        number;     // minutes
   gameStartTime:    number | null;
 }
+
+export const isGameMaster = (player: Player): boolean => player.exitedAt !== null;
 
 interface GameContextType extends GameState {
   addPlayer:         (name: string, characterId: string, extras?: PlayerExtras) => void;
@@ -156,11 +180,11 @@ interface GameContextType extends GameState {
   // ── Mission system ──
   assignMissions:        (playerId: string, missions: PlayerMission[]) => void;
   updateMissionProgress: (playerId: string, missionType: MissionType, delta?: number) => void;
-  addHeartCoins:         (playerId: string, amount: number) => void;
-  addHeartCoinsToAll:    (amount: number) => void;
-  buyMissionWithCoins:   (playerId: string, missionType: MissionType) => void;
-  unlockDoor:            (playerId: string) => void;
-  areAllDoorsUnlocked:   () => boolean;
+  completeMissionGoals:  (playerId: string, missionType: MissionType, missionId?: string) => void;
+  passMissionGate:       (playerId: string) => void;
+  exitMaze:              (playerId: string) => void;
+  addHint:               (hint: HintRecord) => void;
+  spendAbility:          (playerId: string, ability: AbilityId, targetId: string) => void;
   getPlayerMissions:     (playerId: string) => PlayerMission[];
   checkAllMissionsComplete: (playerId: string) => boolean;
   recordChannelPlay:     (record: ChannelPlayRecord) => void;
@@ -195,9 +219,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
     players:          [],
     turnOrder:        [],
     currentTurnIndex: 0,
+    turnNumber:       1,
     gamePhase:        "setup",
     questionHistory:  [],
     channelHistory:   [],
+    hintHistory:      [],
+    abilityHistory:   [],
     oceTotal:         EMPTY_OCE(),
     timeLimit:        60,
     gameStartTime:    null,
@@ -212,8 +239,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
         name,
         characterId: char.id,
         missions: [],
-        doorUnlocked: false,
-        heartCoins: 0,
+        missionGatePassed: false,
+        exitedAt: null,
+        abilityUsesLeft: 0,
         stats: {
           questionsAnswered: 0,
           oceTotal: EMPTY_OCE(),
@@ -279,10 +307,18 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const nextTurn = useCallback(() => {
-    setState((prev) => ({
-      ...prev,
-      currentTurnIndex: (prev.currentTurnIndex + 1) % prev.turnOrder.length,
-    }));
+    setState((prev) => {
+      const nextIndex = (prev.currentTurnIndex + 1) % prev.turnOrder.length;
+      const nextId = prev.turnOrder[nextIndex];
+      return {
+        ...prev,
+        currentTurnIndex: nextIndex,
+        turnNumber: prev.turnNumber + 1,
+        players: prev.players.map((p) =>
+          p.id === nextId && isGameMaster(p) ? { ...p, abilityUsesLeft: ABILITY_USES_PER_TURN } : p
+        ),
+      };
+    });
   }, []);
 
   const prevTurn = useCallback(() => {
@@ -328,8 +364,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const resetGame = useCallback(() => {
     setState({
       room: null, doors: [],
-      players: [], turnOrder: [], currentTurnIndex: 0,
-      gamePhase: "setup", questionHistory: [], channelHistory: [],
+      players: [], turnOrder: [], currentTurnIndex: 0, turnNumber: 1,
+      gamePhase: "setup", questionHistory: [], channelHistory: [], hintHistory: [], abilityHistory: [],
       oceTotal: EMPTY_OCE(),
       timeLimit: 60, gameStartTime: null,
     });
@@ -366,89 +402,63 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const addHeartCoins = useCallback((playerId: string, amount: number) => {
-    setState((prev) => ({
-      ...prev,
-      players: prev.players.map((p) => {
-        if (p.id !== playerId) return p;
-        const newCoins = Math.max(0, p.heartCoins + amount);
-        return {
-          ...p,
-          heartCoins: newCoins,
-          missions: p.missions.map((m) => ({
-            ...m,
-            goals: m.goals.map((g) =>
-              g.type === "coin" ? { ...g, progress: newCoins } : g
-            ),
-          })),
-        };
-      }),
-    }));
-  }, []);
-
-  const addHeartCoinsToAll = useCallback((amount: number) => {
-    setState((prev) => ({
-      ...prev,
-      players: prev.players.map((p) => {
-        const newCoins = Math.max(0, p.heartCoins + amount);
-        return {
-          ...p,
-          heartCoins: newCoins,
-          missions: p.missions.map((m) => ({
-            ...m,
-            goals: m.goals.map((g) =>
-              g.type === "coin" ? { ...g, progress: newCoins } : g
-            ),
-          })),
-        };
-      }),
-    }));
-  }, []);
-
-  const buyMissionWithCoins = useCallback((playerId: string, missionType: MissionType) => {
-    setState((prev) => ({
-      ...prev,
-      players: prev.players.map((p) => {
-        if (p.id !== playerId) return p;
-        if (p.heartCoins < 7) return p; // Ensure they have enough coins
-        
-        // Deduct 7 coins
-        const newCoins = Math.max(0, p.heartCoins - 7);
-        
-        return {
-          ...p,
-          heartCoins: newCoins,
-          missions: p.missions.map((m) => ({
-            ...m,
-            goals: m.goals.map((g) => {
-              // Update the target mission to be fully complete
-              if (g.type === missionType) {
-                return { ...g, progress: Math.max(g.progress, g.target) };
-              }
-              // Also update the coin mission progress to match new balance
-              if (g.type === "coin") {
-                return { ...g, progress: newCoins };
-              }
-              return g;
-            }),
-          })),
-        };
-      }),
-    }));
-  }, []);
-
-  const unlockDoor = useCallback((playerId: string) => {
+  // Heart Coins are kept on the board, so players tell the app when a goal was paid off
+  // or, for coin goals, when they hold enough.
+  const completeMissionGoals = useCallback((playerId: string, missionType: MissionType, missionId?: string) => {
     setState((prev) => ({
       ...prev,
       players: prev.players.map((p) =>
-        p.id === playerId ? { ...p, doorUnlocked: true } : p
+        p.id !== playerId ? p : {
+          ...p,
+          missions: p.missions.map((m) =>
+            missionId && m.missionId !== missionId ? m : {
+              ...m,
+              goals: m.goals.map((g) =>
+                g.type === missionType ? { ...g, progress: Math.max(g.progress, g.target) } : g
+              ),
+            }
+          ),
+        }
       ),
     }));
   }, []);
 
-  const areAllDoorsUnlocked = useCallback((): boolean => {
-    return state.players.length > 0 && state.players.some((p) => p.doorUnlocked);
-  }, [state.players]);
+  const passMissionGate = useCallback((playerId: string) => {
+    setState((prev) => ({
+      ...prev,
+      players: prev.players.map((p) => (p.id === playerId ? { ...p, missionGatePassed: true } : p)),
+    }));
+  }, []);
+
+  const exitMaze = useCallback((playerId: string) => {
+    const now = Date.now();
+    setState((prev) => ({
+      ...prev,
+      players: prev.players.map((p) =>
+        p.id === playerId && !isGameMaster(p)
+          ? { ...p, exitedAt: now, abilityUsesLeft: ABILITY_USES_PER_TURN }
+          : p
+      ),
+    }));
+  }, []);
+
+  const addHint = useCallback((hint: HintRecord) => {
+    setState((prev) => ({ ...prev, hintHistory: [...prev.hintHistory, hint] }));
+  }, []);
+
+  const spendAbility = useCallback((playerId: string, ability: AbilityId, targetId: string) => {
+    setState((prev) => {
+      const master = prev.players.find((p) => p.id === playerId);
+      if (!master || !isGameMaster(master) || master.abilityUsesLeft <= 0) return prev;
+      return {
+        ...prev,
+        abilityHistory: [...prev.abilityHistory, { playerId, ability, targetId, turnNumber: prev.turnNumber }],
+        players: prev.players.map((p) =>
+          p.id === playerId ? { ...p, abilityUsesLeft: p.abilityUsesLeft - 1 } : p
+        ),
+      };
+    });
+  }, []);
 
   const getPlayerMissions = useCallback((playerId: string): PlayerMission[] => {
     const player = state.players.find((p) => p.id === playerId);
@@ -490,11 +500,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
       recordTurnResult, finishGame, resetGame,
       assignMissions,
       updateMissionProgress,
-      addHeartCoins,
-      addHeartCoinsToAll,
-      buyMissionWithCoins,
-      unlockDoor,
-      areAllDoorsUnlocked,
+      completeMissionGoals,
+      passMissionGate,
+      exitMaze,
+      addHint,
+      spendAbility,
       getPlayerMissions,
       checkAllMissionsComplete,
       recordChannelPlay,

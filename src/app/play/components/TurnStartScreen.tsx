@@ -1,9 +1,10 @@
 "use client";
 
-import { Box, Typography, Button } from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import type { CharacterDef, Player } from "@/context/GameContext";
+import { isGameMaster, type CharacterDef, type Player } from "@/context/GameContext";
+import { ScreenHeader } from "./PlayUI";
 import ArrowForwardIosRoundedIcon from "@mui/icons-material/ArrowForwardIosRounded";
 import FavoriteRoundedIcon from "@mui/icons-material/FavoriteRounded";
 import ChatRoundedIcon from "@mui/icons-material/ChatRounded";
@@ -81,12 +82,13 @@ interface Props {
   turnIndex: number;
   totalTurns: number;
   onSelectChannel: (channelId: string) => void;
-  onSkip: () => void;
+  onSkip: () => void;   // a Game Master on a Mission Gate has nothing left to unlock
+  onBack: () => void;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export default function TurnStartScreen({
-  currentPlayer, char, turnIndex, totalTurns, onSelectChannel,
+  currentPlayer, char, turnIndex, totalTurns, onSelectChannel, onSkip, onBack,
 }: Props) {
   return (
     <motion.div
@@ -96,12 +98,7 @@ export default function TurnStartScreen({
       exit={{ opacity: 0, x: -40 }}
       transition={{ duration: 0.28 }}
     >
-      {/* Header text */}
-      <Box sx={{ textAlign: "center", mb: 2.5 }}>
-        <Typography fontWeight={900} sx={{ color: "#2C2218", fontSize: "1.5rem" }}>
-          เลือกช่องที่ตก
-        </Typography>
-      </Box>
+      <ScreenHeader onBack={onBack} title="เลือกช่องที่ตก" />
 
       {/* Main card */}
       <Box
@@ -150,18 +147,6 @@ export default function TurnStartScreen({
               {currentPlayer.name}
             </Typography>
           </Box>
-
-          {/* Tokens */}
-          <Box sx={{ 
-            display: "flex", alignItems: "center", gap: 0.75, 
-            backgroundColor: "#FDF6EE", px: 1.5, py: 0.75, borderRadius: 3,
-            border: "1.5px solid #F0D6A0", flexShrink: 0
-          }}>
-            <Typography fontWeight={900} sx={{ color: "#CF6B3E", fontSize: "1.1rem" }}>
-              {currentPlayer.heartCoins}
-            </Typography>
-            <Box component="img" src="/images/heart-token.png" alt="Token" sx={{ width: 22, height: 22 }} />
-          </Box>
         </Box>
 
         {/* Channel list */}
@@ -173,26 +158,22 @@ export default function TurnStartScreen({
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: idx * 0.06 }}
-              whileTap={{ scale: (ch.id === "mission-gate" && currentPlayer.doorUnlocked) ? 1 : 0.975 }}
-              onClick={() => {
-                if (ch.id === "mission-gate" && currentPlayer.doorUnlocked) return;
-                onSelectChannel(ch.id);
-              }}
+              whileTap={{ scale: 0.975 }}
+              onClick={() => (ch.id === "mission-gate" && isGameMaster(currentPlayer) ? onSkip() : onSelectChannel(ch.id))}
               sx={{
                 display: "flex",
                 alignItems: "center",
                 gap: 1.75,
                 p: 1.4,
                 borderRadius: 3,
-                cursor: (ch.id === "mission-gate" && currentPlayer.doorUnlocked) ? "not-allowed" : "pointer",
+                cursor: "pointer",
                 backgroundColor: BG,
                 border: "1.5px solid rgba(180,155,120,0.16)",
-                opacity: (ch.id === "mission-gate" && currentPlayer.doorUnlocked) ? 0.6 : 1,
                 transition: "all 0.15s",
                 "&:hover": {
-                  borderColor: (ch.id === "mission-gate" && currentPlayer.doorUnlocked) ? "rgba(180,155,120,0.16)" : `${PRIMARY}50`,
-                  backgroundColor: (ch.id === "mission-gate" && currentPlayer.doorUnlocked) ? BG : `${PRIMARY}06`,
-                  transform: (ch.id === "mission-gate" && currentPlayer.doorUnlocked) ? "none" : "translateX(2px)",
+                  borderColor: `${PRIMARY}50`,
+                  backgroundColor: `${PRIMARY}06`,
+                  transform: "translateX(2px)",
                 },
               }}
             >
@@ -219,7 +200,7 @@ export default function TurnStartScreen({
                   sx={{ color: "#2C2218", fontSize: "1rem", lineHeight: 1.3 }}
                 >
                   {ch.label}
-                  {ch.id === "mission-gate" && currentPlayer.doorUnlocked && " (ปลดล็อกแล้ว)"}
+                  {ch.id === "mission-gate" && isGameMaster(currentPlayer) && " (ออกแล้ว จบเทิร์น)"}
                 </Typography>
               </Box>
 
@@ -227,37 +208,6 @@ export default function TurnStartScreen({
               <ArrowForwardIosRoundedIcon sx={{ color: "#C8BAA8", fontSize: "0.85rem" }} />
             </Box>
           ))}
-        </Box>
-
-        {/* Heart Gate collective goal */}
-        <Box
-          sx={{
-            mx: 1.5, mb: 1.5, mt: 0.5,
-            display: "flex", alignItems: "center", gap: 1.5,
-            backgroundColor: "#FDF0F0",
-            borderRadius: 3,
-            border: "1.5px solid rgba(212,91,91,0.18)",
-            p: 1.5,
-          }}
-        >
-          <Box
-            sx={{
-              width: 40, height: 40, borderRadius: "50%",
-              backgroundColor: "#FDECEA",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            <FavoriteRoundedIcon sx={{ color: "#D45B5B", fontSize: "1.2rem" }} />
-          </Box>
-          <Box>
-            <Typography fontWeight={800} sx={{ color: "#2C2218", fontSize: "0.85rem", lineHeight: 1.3 }}>
-              ทุกคนปลดล็อกประตูได้
-            </Typography>
-            <Typography fontWeight={700} sx={{ color: "#D45B5B", fontSize: "0.82rem", lineHeight: 1.3 }}>
-              เปิด Heart Gate ร่วมกัน!
-            </Typography>
-          </Box>
         </Box>
       </Box>
 

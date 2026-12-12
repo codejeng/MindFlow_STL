@@ -1,6 +1,6 @@
 "use client";
 
-import { Box, IconButton, InputBase, Typography } from "@mui/material";
+import { Box, IconButton, Typography } from "@mui/material";
 import { motion } from "framer-motion";
 import DoorFrontRoundedIcon from "@mui/icons-material/DoorFrontRounded";
 import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
@@ -14,9 +14,7 @@ export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 5;
 
 interface RoomStepProps {
-  roomName: string;
   playerCount: number;
-  onRoomNameChange: (name: string) => void;
   onPlayerCountChange: (count: number) => void;
   onBack: () => void;
   onCreate: () => void;
@@ -31,30 +29,16 @@ const stepperBtn = {
 };
 
 export default function RoomStep({
-  roomName, playerCount, onRoomNameChange, onPlayerCountChange, onBack, onCreate,
+  playerCount, onPlayerCountChange, onBack, onCreate,
 }: RoomStepProps) {
-  const canCreate = roomName.trim().length > 0;
-
   return (
     <SetupShell
       onBack={onBack}
-      action={<ActionButton onClick={onCreate} disabled={!canCreate}>สร้างห้องเกม</ActionButton>}
+      action={<ActionButton onClick={onCreate}>สร้างห้องเกม</ActionButton>}
     >
       <StepHeader label="2. Create Room" icon={<DoorFrontRoundedIcon />} title="สร้างห้องเกม" />
 
       <Box component={motion.div} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }} sx={cardSx}>
-        <FieldLabel>ชื่อห้องเกม</FieldLabel>
-        <Box sx={{ ...fieldSx, mb: 3 }}>
-          <InputBase
-            fullWidth
-            value={roomName}
-            onChange={(e) => onRoomNameChange(e.target.value)}
-            placeholder="เช่น Mindflow #01"
-            inputProps={{ maxLength: 30, "aria-label": "ชื่อห้องเกม" }}
-            sx={{ fontSize: "1rem", fontWeight: 600, color: HEADING }}
-          />
-        </Box>
-
         <FieldLabel hint={`${MIN_PLAYERS}-${MAX_PLAYERS} คน`}>จำนวนผู้เล่น</FieldLabel>
         <Box sx={{
           ...fieldSx, px: 1, py: 1,

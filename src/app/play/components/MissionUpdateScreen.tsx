@@ -9,13 +9,16 @@ import { MISSION_ICON_META } from "@/data/missions";
 const BG_CARD = "#FFFFFF";
 const PRIMARY = "#4E7B5E";
 
+/** What to do with the coins on the board after this turn. */
+export interface CoinNote { text: string; gain: boolean }
+
 interface Props {
   onNext: () => void;
   targetPlayerId?: string; // Optional: if we want to show a specific player's progress (e.g. Pass The Heart)
-  earnedCoins?: number;
+  coinNote?: CoinNote | null;
 }
 
-export default function MissionUpdateScreen({ onNext, targetPlayerId, earnedCoins = 0 }: Props) {
+export default function MissionUpdateScreen({ onNext, targetPlayerId, coinNote }: Props) {
   const { players, getCurrentPlayer } = useGame();
   
   // Use targetPlayerId if provided, otherwise default to current player
@@ -105,7 +108,7 @@ export default function MissionUpdateScreen({ onNext, targetPlayerId, earnedCoin
                         color: goalComplete ? PRIMARY : "#2C2218",
                         fontSize: "0.85rem", minWidth: 50, textAlign: "right",
                       }}>
-                        {goalComplete ? "สำเร็จ!" : `${g.progress}/${g.target}`}
+                        {goalComplete ? "สำเร็จ!" : g.type === "coin" ? `ให้ครบ ${g.target}` : `${g.progress}/${g.target}`}
                       </Typography>
                     </Box>
                   );
@@ -117,20 +120,20 @@ export default function MissionUpdateScreen({ onNext, targetPlayerId, earnedCoin
       </Box>
 
       {/* Heart Coins Notification */}
-      {earnedCoins !== 0 && (
+      {coinNote && (
         <Box
           component={motion.div}
           initial={{ opacity: 0, y: 10, scale: 0.9 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ delay: 0.8, duration: 0.4 }}
           sx={{
-            backgroundColor: earnedCoins > 0 ? "#E6F5EC" : "#FCE8E8",
-            border: `2px solid ${earnedCoins > 0 ? PRIMARY : "#D45B5B"}`,
+            backgroundColor: coinNote.gain ? "#E6F5EC" : "#FCE8E8",
+            border: `2px solid ${coinNote.gain ? PRIMARY : "#D45B5B"}`,
             borderRadius: 3, p: 2, mb: 4, textAlign: "center",
           }}
         >
-          <Typography fontWeight={800} sx={{ color: earnedCoins > 0 ? PRIMARY : "#D45B5B", fontSize: "1.05rem" }}>
-            {earnedCoins > 0 ? `ยินดีด้วย! คุณได้รับ +${earnedCoins} Heart Coin!` : `คุณสูญเสีย ${Math.abs(earnedCoins)} Heart Coin`}
+          <Typography fontWeight={800} sx={{ color: coinNote.gain ? PRIMARY : "#D45B5B", fontSize: "1.05rem" }}>
+            {coinNote.text}
           </Typography>
         </Box>
       )}

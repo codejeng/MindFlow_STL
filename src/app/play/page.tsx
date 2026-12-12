@@ -4,12 +4,17 @@ import { useState, useCallback } from "react";
 import { Box, Typography, Button, Container, Chip, Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
 import { AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useGame, CHARACTERS, EMPTY_OCE, type OCEScore, type MissionType } from "@/context/GameContext";
+import { useGame, isGameMaster, CHARACTERS, EMPTY_OCE, type OCEScore, type MissionType } from "@/context/GameContext";
 import { getQuestionByCode } from "@/data/questions";
 import type { LifeEventPrefix, Question } from "@/data/questions";
-import GlobalTimer from "@/components/common/GlobalTimer";
+import { isGuessCorrect, type DoorGuess } from "@/data/doors";
 import PageTransition from "@/components/common/PageTransition";
 import CSSParticles from "@/components/common/CSSParticles";
+import DashboardScreen from "./components/DashboardScreen";
+import MissionGateScreen from "./components/MissionGateScreen";
+import DoorPuzzleScreen from "./components/DoorPuzzleScreen";
+import PuzzleResultScreen from "./components/PuzzleResultScreen";
+import GameMasterScreen from "./components/GameMasterScreen";
 import TurnStartScreen from "./components/TurnStartScreen";
 import LobbyScreen from "./components/LobbyScreen";
 import ScenarioScreen from "./components/ScenarioScreen";
@@ -17,13 +22,9 @@ import ReflectionScreen from "./components/ReflectionScreen";
 import WaitingScreen from "./components/WaitingScreen";
 import ScoreScreen from "./components/ScoreScreen";
 import SavedSuccessScreen from "./components/SavedSuccessScreen";
-import MissionGateProgressScreen from "./components/MissionGateProgressScreen";
-import MissionGateUnlockScreen from "./components/MissionGateUnlockScreen";
-import MissionUpdateScreen from "./components/MissionUpdateScreen";
+import MissionUpdateScreen, { type CoinNote } from "./components/MissionUpdateScreen";
 import OpinionScreen from "./components/OpinionScreen";
 import PassTheHeartActionScreen from "./components/PassTheHeartActionScreen";
-import HeartGateWaitingScreen from "./components/HeartGateWaitingScreen";
-import HeartGateReadyScreen from "./components/HeartGateReadyScreen";
 import FinalReflectionScreen from "./components/FinalReflectionScreen";
 import StopCircleRoundedIcon from "@mui/icons-material/StopCircleRounded";
 import GoodMomentActionScreen from "./components/GoodMomentActionScreen";
@@ -31,11 +32,11 @@ import ChallengeMomentActionScreen from "./components/ChallengeMomentActionScree
 import TargetPlayerSelectScreen from "./components/TargetPlayerSelectScreen";
 
 type PlayState =
-  | "turn" | "lobby" | "scenario" | "opinion" | "reflection" | "waiting" | "score" | "saved"
+  | "dashboard" | "turn" | "lobby" | "scenario" | "opinion" | "reflection" | "waiting" | "score" | "saved"
   | "pass_the_heart_action" | "mission_update" | "pass_the_heart_target"
   | "good_moment_action" | "challenge_moment_action"
-  | "mission_gate_progress" | "mission_gate_unlock" | "mission_gate_not_ready"
-  | "heart_gate_waiting" | "heart_gate_ready" | "final_reflection";
+  | "mission_gate" | "door_puzzle" | "puzzle_result" | "game_master"
+  | "final_reflection";
 
 const BG = "#FDF6EE";
 const PRIMARY = "#5A7A65";
@@ -53,13 +54,12 @@ export default function PlayPage() {
   const {
     players, turnOrder, currentTurnIndex,
     nextTurn, getCurrentPlayer, recordTurnResult, finishGame,
-    updateMissionProgress, addHeartCoins, addHeartCoinsToAll,
-    randomizeTurnOrder,
-    areAllDoorsUnlocked,
+    updateMissionProgress,
     recordChannelPlay,
+    doors, passMissionGate, exitMaze,
   } = useGame();
 
-  const [playState, setPlayState]         = useState<PlayState>("turn");
+  const [playState, setPlayState]         = useState<PlayState>("dashboard");
   const [currentQuestion, setCurrentQuestion] = useState<Question | null>(null);
   const [selectedChannel, setSelectedChannel] = useState<string | null>(null);
   const [cardPrefix, setCardPrefix]       = useState<LifeEventPrefix | null>(null);
@@ -70,9 +70,17 @@ export default function PlayPage() {
   const [confirmFinish, setConfirmFinish] = useState(false);
   const [finalReflectIndex, setFinalReflectIndex] = useState(0);
   const [targetUpdatePlayerId, setTargetUpdatePlayerId] = useState<string | null>(null);
-  const [earnedCoins, setEarnedCoins] = useState(0);
+  const [coinNote, setCoinNote] = useState<CoinNote | null>(null);
+
+  const [puzzleCorrect, setPuzzleCorrect] = useState(false);
+  const [masterId, setMasterId] = useState<string | null>(null);
 
   const currentPlayer = getCurrentPlayer();
+  const orderedPlayers = turnOrder
+    .map((id) => players.find((p) => p.id === id))
+    .filter((p) => p !== undefined);
+  const everyoneOut = players.every(isGameMaster);
+  const master = players.find((p) => p.id === masterId);
   const char = CHARACTERS.find((c) => c.id === currentPlayer?.characterId);
 
   // Player selected a channel
@@ -80,7 +88,7 @@ export default function PlayPage() {
     setSelectedChannel(channelId);
     const ch = channelId;
     if (ch === "mission-gate") {
-      setPlayState("mission_gate_progress");
+      setPlayState("mission_gate");
     } else if (ch === "good-moments") {
       setPlayState("good_moment_action");
     } else if (ch === "challenge-moments") {
@@ -92,7 +100,7 @@ export default function PlayPage() {
       setCardPrefix(null);
       setPlayState("lobby");
     }
-  }, [players, currentPlayer]);
+  }, []);
 
   const handleCodeSubmit = useCallback(() => {
     if (!cardPrefix) { setInputError("กรุณาเลือกตัวอักษรบนการ์ด"); return; }
@@ -134,10 +142,9 @@ export default function PlayPage() {
 
     // Channel-specific bonuses
     if (effectiveChannel === "good-moments") {
-      addHeartCoins(currentPlayer.id, 1); // +1 Heart Coin for sharing
-      setEarnedCoins(1);
+      setCoinNote({ text: `${currentPlayer.name} รับ 1 เหรียญจากกองกลาง`, gain: true });
     } else {
-      setEarnedCoins(0);
+      setCoinNote(null);
     }
 
     // Record question result if life-event
@@ -165,8 +172,8 @@ export default function PlayPage() {
     setTargetUpdatePlayerId(null);
     setPlayState("mission_update");
   }, [currentPlayer, selectedChannel, currentQuestion, selectedTag, oceScore,
-      recordTurnResult, updateMissionProgress, addHeartCoins,
-      recordChannelPlay, currentTurnIndex]);
+      recordTurnResult, updateMissionProgress,
+      recordChannelPlay, currentTurnIndex, targetUpdatePlayerId]);
 
   // Handle challenge result (success/fail)
   const handleChallengeResult = useCallback((success: boolean) => {
@@ -183,13 +190,9 @@ export default function PlayPage() {
     if (success) {
       // Update mission progress for challenge
       updateMissionProgress(currentPlayer.id, "challenge");
-      // Everyone gets +2 coins
-      addHeartCoinsToAll(2);
-      setEarnedCoins(2);
+      setCoinNote({ text: "ทุกคนรับคนละ 2 เหรียญจากกองกลาง", gain: true });
     } else {
-      // Everyone loses -1 coin
-      addHeartCoinsToAll(-1);
-      setEarnedCoins(-1);
+      setCoinNote({ text: "ทุกคนคืนคนละ 1 เหรียญเข้ากองกลาง", gain: false });
     }
 
     // Reset state and advance to mission update screen
@@ -201,7 +204,7 @@ export default function PlayPage() {
     setTargetUpdatePlayerId(null);
     setPlayState("mission_update");
   }, [currentPlayer, currentQuestion, currentTurnIndex,
-      updateMissionProgress, addHeartCoinsToAll, recordChannelPlay]);
+      updateMissionProgress, recordChannelPlay]);
 
   // Handle pass the heart target selection
   const handlePassTheHeartTargetSelected = useCallback((targetPlayerId: string) => {
@@ -219,10 +222,9 @@ export default function PlayPage() {
     if (!currentPlayer) return;
     recordChannelPlay({ playerId: currentPlayer.id, channel: "good-moments", turnIndex: currentTurnIndex });
     updateMissionProgress(currentPlayer.id, "good-moments");
-    addHeartCoins(currentPlayer.id, 1);
-    setEarnedCoins(1);
+    setCoinNote({ text: `${currentPlayer.name} รับ 1 เหรียญจากกองกลาง`, gain: true });
     setPlayState("mission_update");
-  }, [currentPlayer, currentTurnIndex, updateMissionProgress, addHeartCoins, recordChannelPlay]);
+  }, [currentPlayer, currentTurnIndex, updateMissionProgress, recordChannelPlay]);
 
   const handleFinishPassTheHeart = useCallback(() => {
     setSelectedNumberStr("");
@@ -233,21 +235,53 @@ export default function PlayPage() {
     setPlayState("mission_update");
   }, []);
 
-  // Mission gate: just end turn (no question recorded)
-  const handleMissionGateDone = useCallback(() => {
-    setPlayState("turn");
+  // Every finished turn lands back on the dashboard with the next player up
+  const endTurn = useCallback(() => {
     setSelectedChannel(null);
+    setPlayState("dashboard");
     nextTurn();
   }, [nextTurn]);
+
+  const handleGateCleared = useCallback(() => {
+    if (!currentPlayer) return;
+    passMissionGate(currentPlayer.id);
+    setPlayState("door_puzzle");
+  }, [currentPlayer, passMissionGate]);
+
+  const handleGuess = useCallback((guess: DoorGuess) => {
+    if (!currentPlayer) return;
+    const correct = isGuessCorrect(doors, guess);
+    if (correct) exitMaze(currentPlayer.id);
+    setPuzzleCorrect(correct);
+    setPlayState("puzzle_result");
+  }, [currentPlayer, doors, exitMaze]);
+
+  const handleResultNext = useCallback(() => {
+    if (puzzleCorrect && everyoneOut) {
+      setFinalReflectIndex(0);
+      setPlayState("final_reflection");
+      return;
+    }
+    endTurn();
+    if (puzzleCorrect && currentPlayer) {
+      setMasterId(currentPlayer.id);
+      setPlayState("game_master");
+    }
+  }, [puzzleCorrect, everyoneOut, currentPlayer, endTurn]);
+
+  const openMaster = useCallback((playerId: string) => {
+    setMasterId(playerId);
+    setPlayState("game_master");
+  }, []);
 
   const adjustScore = useCallback((key: keyof OCEScore, delta: number) => {
     setOceScore((prev) => ({ ...prev, [key]: Math.max(0, Math.min(6, prev[key] + delta)) }));
   }, []);
 
-  const handleEnterHeartGate = useCallback(() => {
+  const handleEndGame = useCallback(() => {
     setConfirmFinish(false);
     setFinalReflectIndex(0);
-    setPlayState("heart_gate_waiting");
+    setPlayState("final_reflection");
   }, []);
 
   const handleFinalFinish = useCallback(() => {
@@ -305,6 +339,16 @@ export default function PlayPage() {
 
           {/* Screens */}
           <AnimatePresence mode="wait">
+            {playState === "dashboard" && (
+              <DashboardScreen
+                key="dashboard"
+                players={orderedPlayers}
+                currentPlayer={currentPlayer}
+                onPlay={() => setPlayState("turn")}
+                onMissionGate={() => handleSelectChannel("mission-gate")}
+                onOpenMaster={openMaster}
+              />
+            )}
             {playState === "turn" && (
               <TurnStartScreen
                 key="turn"
@@ -313,7 +357,8 @@ export default function PlayPage() {
                 turnIndex={currentTurnIndex}
                 totalTurns={turnOrder.length}
                 onSelectChannel={handleSelectChannel}
-                onSkip={() => nextTurn()}
+                onSkip={endTurn}
+                onBack={() => setPlayState("dashboard")}
               />
             )}
             {playState === "lobby" && (
@@ -435,55 +480,47 @@ export default function PlayPage() {
               <MissionUpdateScreen
                 key="mission_update"
                 targetPlayerId={targetUpdatePlayerId ?? undefined}
-                earnedCoins={earnedCoins}
+                coinNote={coinNote}
                 onNext={() => {
-                  setPlayState("turn");
                   setTargetUpdatePlayerId(null);
-                  setEarnedCoins(0);
-                  nextTurn();
+                  setCoinNote(null);
+                  endTurn();
                 }}
               />
             )}
-            {playState === "mission_gate_progress" && (
-              <MissionGateProgressScreen
-                key="mission_gate_progress"
-                onBack={() => { setPlayState("turn"); setSelectedChannel(null); }}
-                onUnlock={() => setPlayState("mission_gate_unlock")}
-                onNotReady={() => { 
-                  setPlayState("turn"); 
-                  setSelectedChannel(null); 
-                  nextTurn();
-                }}
+            {playState === "mission_gate" && (
+              <MissionGateScreen
+                key="mission_gate"
+                player={currentPlayer}
+                onBack={() => { setPlayState("dashboard"); setSelectedChannel(null); }}
+                onPassed={handleGateCleared}
+                onNotYet={endTurn}
               />
             )}
-            {playState === "mission_gate_unlock" && (
-              <MissionGateUnlockScreen
-                key="mission_gate_unlock"
-                onBack={() => setPlayState("mission_gate_progress")}
-                onDone={handleMissionGateDone}
-                onAllUnlocked={() => {
-                  setPlayState("heart_gate_waiting");
-                  setFinalReflectIndex(0);
-                }}
+            {playState === "door_puzzle" && (
+              <DoorPuzzleScreen
+                key="door_puzzle"
+                player={currentPlayer}
+                players={orderedPlayers}
+                onBack={() => setPlayState("mission_gate")}
+                onSubmit={handleGuess}
               />
             )}
-            {playState === "heart_gate_waiting" && (
-              <HeartGateWaitingScreen
-                key="heart_gate_waiting"
-                players={players}
-                onBack={() => {
-                  setPlayState("turn");
-                  setSelectedChannel(null);
-                  nextTurn();
-                }}
-                onReady={() => setPlayState("heart_gate_ready")}
+            {playState === "puzzle_result" && (
+              <PuzzleResultScreen
+                key="puzzle_result"
+                player={currentPlayer}
+                correct={puzzleCorrect}
+                everyoneOut={everyoneOut}
+                onNext={handleResultNext}
               />
             )}
-            {playState === "heart_gate_ready" && (
-              <HeartGateReadyScreen
-                key="heart_gate_ready"
-                onBack={() => setPlayState("heart_gate_waiting")}
-                onNext={() => setPlayState("final_reflection")}
+            {playState === "game_master" && master && (
+              <GameMasterScreen
+                key="game_master"
+                master={master}
+                players={orderedPlayers}
+                onDone={() => setPlayState("dashboard")}
               />
             )}
             {playState === "final_reflection" && players[finalReflectIndex] && (
@@ -495,7 +532,7 @@ export default function PlayPage() {
                   if (finalReflectIndex > 0) {
                     setFinalReflectIndex((prev) => prev - 1);
                   } else {
-                    setPlayState("heart_gate_ready");
+                    setPlayState(everyoneOut ? "puzzle_result" : "dashboard");
                   }
                 }}
                 onDone={() => {
@@ -519,7 +556,7 @@ export default function PlayPage() {
         </DialogTitle>
         <DialogContent>
           <Typography>
-            คุณต้องการเข้าเช็คสถานะของผู้เล่นที่หน้า Heart Gate หรือไม่?
+            จบเกมตอนนี้แล้วไปที่คำถามสุดท้ายและหน้าสรุปผล
           </Typography>
         </DialogContent>
         <DialogActions sx={{ p: 2, gap: 1 }}>
@@ -527,8 +564,8 @@ export default function PlayPage() {
             ยกเลิก
           </Button>
           <Button variant="contained" color="error" sx={{ borderRadius: 2 }}
-            onClick={handleEnterHeartGate}>
-            เข้าสู่ Heart Gate
+            onClick={handleEndGame}>
+            จบเกม
           </Button>
         </DialogActions>
       </Dialog>
