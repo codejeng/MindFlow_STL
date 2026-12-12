@@ -13,6 +13,7 @@ import { CastleArt, GateArt } from "@/components/common/StoryArt";
 import { isGameMaster, useGame, type Player } from "@/context/GameContext";
 import { supportPoints } from "@/data/finalPhase";
 import { Screen, PlayerAvatar, CrownIcon, cardSx, PRIMARY, ACCENT, GOLD_TEXT, HEADING, TEXT, MUTED } from "@/components/common/GameUI";
+import { Split } from "@/components/common/GameFrame";
 
 interface DashboardScreenProps {
   players: Player[];          // in turn order
@@ -36,7 +37,7 @@ export default function DashboardScreen(props: DashboardScreenProps) {
 
   return (
     <Screen>
-      {isFinal ? <FinalHeader roundsLeft={roundsLeft} /> : (
+      <Split left={isFinal ? <FinalHeader roundsLeft={roundsLeft} /> : (
         <Box sx={{ textAlign: "center" }}>
           <Image src="/images/logo.png" alt="Mindflow" width={120} height={120} priority style={{ objectFit: "contain", margin: "-34px 0 -30px" }} />
           <Typography component="h1" sx={{ color: HEADING, fontWeight: 900, fontSize: "1.4rem", lineHeight: 1.3 }}>
@@ -44,19 +45,18 @@ export default function DashboardScreen(props: DashboardScreenProps) {
           </Typography>
           <Box sx={{ height: 150, mt: 0.5 }}><GateArt /></Box>
         </Box>
-      )}
+      )} right={<>
+        {/* Game status */}
+        <Box sx={{ ...cardSx, position: "relative", p: 2, mt: 1 }}>
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1, px: 0.5 }}>
+            <Typography component="h2" sx={{ color: HEADING, fontWeight: 800, fontSize: "1rem" }}>สถานะผู้เล่น</Typography>
+            <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.82rem" }}>
+              ในเขาวงกต {players.length - masters.length} คน · ออกแล้ว {masters.length} คน
+            </Typography>
+          </Box>
 
-      {/* Game status */}
-      <Box sx={{ ...cardSx, position: "relative", p: 2, mt: 1 }}>
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1, px: 0.5 }}>
-          <Typography component="h2" sx={{ color: HEADING, fontWeight: 800, fontSize: "1rem" }}>สถานะผู้เล่น</Typography>
-          <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.82rem" }}>
-            ในเขาวงกต {players.length - masters.length} คน · ออกแล้ว {masters.length} คน
-          </Typography>
-        </Box>
-
-        <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 0.75 }}>
-          {players.map((p) => {
+          <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 0.75 }}>
+            {players.map((p) => {
             const isCurrent = p.id === currentPlayer.id;
             return (
               <Box
@@ -97,24 +97,25 @@ export default function DashboardScreen(props: DashboardScreenProps) {
               </Box>
             );
           })}
-        </Box>
-      </Box>
-
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, mt: 2 }}>
-        <ActionButton onClick={onPlay} startIcon={<CasinoRoundedIcon />}>เลือกช่องที่ตก</ActionButton>
-        {isFinal ? (
-          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" }, gap: 1 }}>
-            <Tile icon={<CrownIcon />} label="ใช้ความสามารถ" note="Game Master" bg="#FBDDDA" color="#B4534F"
-              onClick={() => defaultMaster && onOpenMaster(defaultMaster.id)} />
-            <Tile icon={<TaskAltRoundedIcon />} label="Mission Gate" note={currentIsMaster ? "ออกแล้ว" : "ไขปริศนาประตู"} bg="#D8EEF3" color="#2F7F95"
-              onClick={onMissionGate} disabled={currentIsMaster} />
-            <Tile icon={<StarRoundedIcon />} label="ดูคะแนน" note="สะสม" bg="#FDF0C4" color="#B9801B" onClick={onScores} />
-            <Tile icon={<ReceiptLongRoundedIcon />} label="ประวัติการเล่น" note="ล่าสุด" bg="#E9E0F6" color="#7457A8" onClick={onHistory} />
           </Box>
+        </Box>
+
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, mt: 2 }}>
+          <ActionButton onClick={onPlay} startIcon={<CasinoRoundedIcon />}>เลือกช่องที่ตก</ActionButton>
+          {isFinal ? (
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" }, gap: 1 }}>
+              <Tile icon={<CrownIcon />} label="ใช้ความสามารถ" note="Game Master" bg="#FBDDDA" color="#B4534F"
+              onClick={() => defaultMaster && onOpenMaster(defaultMaster.id)} />
+              <Tile icon={<TaskAltRoundedIcon />} label="Mission Gate" note={currentIsMaster ? "ออกแล้ว" : "ไขปริศนาประตู"} bg="#D8EEF3" color="#2F7F95"
+              onClick={onMissionGate} disabled={currentIsMaster} />
+              <Tile icon={<StarRoundedIcon />} label="ดูคะแนน" note="สะสม" bg="#FDF0C4" color="#B9801B" onClick={onScores} />
+              <Tile icon={<ReceiptLongRoundedIcon />} label="ประวัติการเล่น" note="ล่าสุด" bg="#E9E0F6" color="#7457A8" onClick={onHistory} />
+            </Box>
         ) : (
           <ActionButton tone="gold" onClick={onMissionGate}>เข้าสู่ Mission Gate</ActionButton>
         )}
-      </Box>
+        </Box>
+      </>} />
     </Screen>
   );
 }

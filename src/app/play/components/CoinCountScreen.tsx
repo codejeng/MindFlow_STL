@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { Box, IconButton, InputBase, Typography } from "@mui/material";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import RemoveRoundedIcon from "@mui/icons-material/RemoveRounded";
 import ActionButton from "@/components/common/ActionButton";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import { useGame, type Player } from "@/context/GameContext";
 import { supportPoints } from "@/data/finalPhase";
 import { Screen, ScreenHeader, PlayerAvatar, cardSx, PRIMARY, HEADING, TEXT } from "@/components/common/GameUI";
@@ -19,7 +19,7 @@ interface CoinCountScreenProps {
 /** The only time the app asks about coins: once everyone is out and a winner is due. */
 export default function CoinCountScreen({ players, onDone }: CoinCountScreenProps) {
   const { abilityHistory, finalCoins, setFinalCoins } = useGame();
-  const [coins, setCoins] = useState<Record<string, number | undefined>>(finalCoins);
+  const [coins, setCoins] = usePersistedState<Record<string, number | undefined>>("play.coins", finalCoins);
   const complete = players.every((p) => coins[p.id] !== undefined);
 
   const change = (id: string, value: number | undefined) =>

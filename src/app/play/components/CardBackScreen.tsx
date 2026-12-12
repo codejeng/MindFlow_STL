@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Box, IconButton, Typography } from "@mui/material";
 import { motion } from "framer-motion";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import { Split } from "@/components/common/GameFrame";
 
 interface CardBackScreenProps {
   title: string;
@@ -30,8 +31,10 @@ export default function CardBackScreen({ title, image, playerName, cardName, car
         </Typography>
       </Box>
 
-      <Box sx={{ display: "flex", justifyContent: "center", width: "100%", my: 1 }}>
-        <Image
+      <Box sx={{ width: "100%" }}>
+        <Split left={
+          <Box sx={{ display: "flex", justifyContent: "center", width: "100%", my: 1 }}>
+            <Image
           src={image}
           alt={`หลังการ์ด ${cardName}`}
           width={280}
@@ -45,14 +48,19 @@ export default function CardBackScreen({ title, image, playerName, cardName, car
           }}
           priority
         />
+          </Box>
+
+      } right={
+        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, mt: { xs: 2 } }}>
+          <Typography variant="body1" sx={{ color: "#5A4A36", px: 2, lineHeight: 1.6 }}>
+            คุณ <Typography component="span" fontWeight={800} color="#5A7A65">{playerName}</Typography> หยิบการ์ด <Typography component="span" fontWeight={800} color={cardColor}>{cardName}</Typography> 1 ใบ
+            <br />{instruction}
+          </Typography>
+
+          {children}
+        </Box>
+      } />
       </Box>
-
-      <Typography variant="body1" sx={{ color: "#5A4A36", px: 2, lineHeight: 1.6 }}>
-        คุณ <Typography component="span" fontWeight={800} color="#5A7A65">{playerName}</Typography> หยิบการ์ด <Typography component="span" fontWeight={800} color={cardColor}>{cardName}</Typography> 1 ใบ
-        <br />{instruction}
-      </Typography>
-
-      {children}
     </Box>
   );
 }

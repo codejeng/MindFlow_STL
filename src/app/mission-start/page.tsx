@@ -1,11 +1,13 @@
 "use client";
 
-import { Box, Typography, Button, Container } from "@mui/material";
+import { Box, Typography, Button } from "@mui/material";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import PageTransition from "@/components/common/PageTransition";
 import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
-import { useGame, CHARACTERS } from "@/context/GameContext";
+import GameFrame from "@/components/common/GameFrame";
+import ClientOnly from "@/components/common/ClientOnly";
+import { useGame } from "@/context/GameContext";
 import PassPhoneIllustration from "@/components/common/PassPhoneIllustration";
 
 const BG = "#FAF5EC";
@@ -25,7 +27,7 @@ const CSSPlayers = () => (
   </Box>
 );
 
-export default function MissionStartPage() {
+function MissionStart() {
   const router = useRouter();
   const { players, turnOrder } = useGame();
 
@@ -41,16 +43,15 @@ export default function MissionStartPage() {
 
   return (
     <PageTransition>
-      <Box sx={{ minHeight: "100vh", background: BG, pb: 14 }}>
-        <Container maxWidth="sm" sx={{ pt: 4, display: "flex", flexDirection: "column" }}>
+      <GameFrame background={BG}>
           
-          <Box sx={{ textAlign: "center", mb: 3 }}>
-            <Typography fontWeight={800} sx={{ color: "#2C2218", fontSize: "1.2rem", letterSpacing: "-0.01em" }}>
-              6. รับภารกิจ (MISSION)
-            </Typography>
-          </Box>
+        <Box sx={{ textAlign: "center", mb: 3 }}>
+          <Typography fontWeight={800} sx={{ color: "#2C2218", fontSize: "1.2rem", letterSpacing: "-0.01em" }}>
+            6. รับภารกิจ (MISSION)
+          </Typography>
+        </Box>
 
-          <Box
+        <Box
             component={motion.div}
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
@@ -64,25 +65,25 @@ export default function MissionStartPage() {
               textAlign: "center"
             }}
           >
-            <Typography fontWeight={800} sx={{ color: "#2C2218", fontSize: "1.1rem", mb: 3 }}>
-              แจกภารกิจให้ผู้เล่นทีละคน
-            </Typography>
+          <Typography fontWeight={800} sx={{ color: "#2C2218", fontSize: "1.1rem", mb: 3 }}>
+            แจกภารกิจให้ผู้เล่นทีละคน
+          </Typography>
             
-            <Box sx={{ border: "1.5px solid rgba(180,155,120,0.18)", borderRadius: 3, pt: 3, pb: 1, px: 2, mb: 4, backgroundColor: "#FDFAF5" }}>
-              <CSSPlayers />
-            </Box>
+          <Box sx={{ border: "1.5px solid rgba(180,155,120,0.18)", borderRadius: 3, pt: 3, pb: 1, px: 2, mb: 4, backgroundColor: "#FDFAF5" }}>
+            <CSSPlayers />
+          </Box>
 
-            <Typography fontWeight={800} sx={{ color: "#2C2218", fontSize: "1.15rem", mb: 0.5 }}>
-              ส่งมือถือให้ {firstPlayerName}
-            </Typography>
-            <Typography sx={{ color: "#7A6248", fontSize: "0.95rem", fontWeight: 500, mb: 4 }}>
-              เพื่อดูภารกิจของตนเอง
-            </Typography>
+          <Typography fontWeight={800} sx={{ color: "#2C2218", fontSize: "1.15rem", mb: 0.5 }}>
+            ส่งมือถือให้ {firstPlayerName}
+          </Typography>
+          <Typography sx={{ color: "#7A6248", fontSize: "0.95rem", fontWeight: 500, mb: 4 }}>
+            เพื่อดูภารกิจของตนเอง
+          </Typography>
 
-            <PassPhoneIllustration />
+          <PassPhoneIllustration />
 
-            <Box sx={{ mt: 5 }}>
-              <Button
+          <Box sx={{ mt: 5 }}>
+            <Button
                 variant="contained"
                 fullWidth
                 size="large"
@@ -97,13 +98,16 @@ export default function MissionStartPage() {
                   "&:hover": { background: "#3E6B4E", boxShadow: "none" }
                 }}
               >
-                เริ่มเกม
-              </Button>
-            </Box>
+              เริ่มเกม
+            </Button>
           </Box>
+        </Box>
 
-        </Container>
-      </Box>
+      </GameFrame>
     </PageTransition>
   );
+}
+
+export default function MissionStartPage() {
+  return <ClientOnly><MissionStart /></ClientOnly>;
 }

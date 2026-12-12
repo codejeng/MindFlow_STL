@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Box, Button, Container, Typography } from "@mui/material";
+import { Button, Container, Typography } from "@mui/material";
 import { AnimatePresence } from "framer-motion";
-import CSSParticles from "@/components/common/CSSParticles";
+import ClientOnly from "@/components/common/ClientOnly";
+import GameFrame from "@/components/common/GameFrame";
 import PageTransition from "@/components/common/PageTransition";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import { useGame, type Player } from "@/context/GameContext";
 import { groupResults, hasFinishedSheet, playerResults } from "@/data/reflection";
 import RecapScreen from "./components/RecapScreen";
@@ -21,11 +23,20 @@ import GroupScreen from "./components/GroupScreen";
 type PlayerStep = "sheet-intro" | "input" | "gate" | "overview" | "johari" | "insight";
 type Step = { name: "recap" | "hub" | "group" } | { name: PlayerStep; playerId: string };
 
-export default function SummaryPage() {
+/** After a refresh anyone could be holding the phone, so personal pages ask for their owner again. */
+const toPublicStep = (step: Step): Step => {
+  if (!("playerId" in step)) return step;
+  return { name: step.name === "input" || step.name === "sheet-intro" ? "sheet-intro" : "gate", playerId: step.playerId };
+};
+
+function Summary() {
   const router = useRouter();
   const { players, turnOrder, scoreSheets, resetGame } = useGame();
-  const [step, setStep] = useState<Step>({ name: "recap" });
-  const [drafts, setDrafts] = useState<Record<string, Drafts>>({});
+  const [step, setStep] = usePersistedState<Step>("summary.step", { name: "recap" }, toPublicStep);
+  const [drafts, setDrafts] = usePersistedState<Record<string, Drafts>>("summary.drafts", {});
+
+  // Leaving the page and coming back asks again too, not only a refresh
+  useEffect(() => () => setStep(toPublicStep), [setStep]);
 
   const ordered = turnOrder.map((id) => players.find((p) => p.id === id)).filter((p): p is Player => p !== undefined);
 
@@ -55,41 +66,42 @@ export default function SummaryPage() {
 
   return (
     <PageTransition>
-      <Box sx={{ minHeight: "100vh", background: "#FDF6EE", pb: 6, position: "relative", overflowX: "hidden" }}>
-        <CSSParticles />
-        <Container maxWidth="sm" sx={{ py: 3, position: "relative", zIndex: 1 }}>
-          <AnimatePresence mode="wait">
-            {step.name === "recap" && <RecapScreen key="recap" players={ordered} resultsReady={everySheetIn} onNext={() => goToNextSheet()} />}
-            {step.name === "sheet-intro" && player && (
-              <SheetIntroScreen
-                key={`intro-${player.id}`} player={player} position={ordered.indexOf(player) + 1} total={ordered.length}
-                onBack={() => go({ name: everySheetIn ? "hub" : "recap" })} onNext={to("input")}
-              />
+      <GameFrame>
+        <AnimatePresence mode="wait">
+          {step.name === "recap" && <RecapScreen key="recap" players={ordered} resultsReady={everySheetIn} onNext={() => goToNextSheet()} />}
+          {step.name === "sheet-intro" && player && (
+            <SheetIntroScreen
+              key={`intro-${player.id}`} player={player} position={ordered.indexOf(player) + 1} total={ordered.length}
+              onBack={() => go({ name: everySheetIn ? "hub" : "recap" })} onNext={to("input")}
+            />
             )}
-            {step.name === "input" && player && (
-              <ScoreInputScreen
-                key={`input-${player.id}`} evaluator={player} players={ordered}
-                drafts={drafts[player.id] ?? {}} onDraftsChange={(d) => setDrafts((prev) => ({ ...prev, [player.id]: d }))}
-                onBack={to("sheet-intro")} onDone={() => goToNextSheet(player.id)}
-              />
+          {step.name === "input" && player && (
+            <ScoreInputScreen
+              key={`input-${player.id}`} evaluator={player} players={ordered}
+              drafts={drafts[player.id] ?? {}} onDraftsChange={(d) => setDrafts((prev) => ({ ...prev, [player.id]: d }))}
+              onBack={to("sheet-intro")} onDone={() => goToNextSheet(player.id)}
+            />
             )}
-            {step.name === "hub" && (
-              <ResultsHubScreen
-                key="hub" players={ordered}
-                onOpenPlayer={(playerId) => go({ name: "gate", playerId })}
-                onEditSheet={(playerId) => go({ name: "sheet-intro", playerId })}
-                onOpenGroup={() => go({ name: "group" })}
-                onLeave={(route) => { router.push(route); resetGame(); }}
-              />
+          {step.name === "hub" && (
+            <ResultsHubScreen
+              key="hub" players={ordered}
+              onOpenPlayer={(playerId) => go({ name: "gate", playerId })}
+              onEditSheet={(playerId) => go({ name: "sheet-intro", playerId })}
+              onOpenGroup={() => go({ name: "group" })}
+              onLeave={(route) => { router.push(route); resetGame(); }}
+            />
             )}
-            {step.name === "gate" && player && <PrivateGateScreen key="gate" player={player} onBack={toHub} onOpen={to("overview")} />}
-            {step.name === "overview" && player && <OverviewScreen key="overview" player={player} results={results} onBack={toHub} onNext={to("johari")} />}
-            {step.name === "johari" && player && <JohariScreen key="johari" player={player} results={results} onBack={to("overview")} onNext={to("insight")} />}
-            {step.name === "insight" && player && <InsightScreen key="insight" player={player} results={results} onBack={to("johari")} onDone={toHub} />}
-            {step.name === "group" && <GroupScreen key="group" results={groupResults(scoreSheets, ordered.map((p) => p.id))} playerCount={ordered.length} onBack={toHub} />}
-          </AnimatePresence>
-        </Container>
-      </Box>
+          {step.name === "gate" && player && <PrivateGateScreen key="gate" player={player} onBack={toHub} onOpen={to("overview")} />}
+          {step.name === "overview" && player && <OverviewScreen key="overview" player={player} results={results} onBack={toHub} onNext={to("johari")} />}
+          {step.name === "johari" && player && <JohariScreen key="johari" player={player} results={results} onBack={to("overview")} onNext={to("insight")} />}
+          {step.name === "insight" && player && <InsightScreen key="insight" player={player} results={results} onBack={to("johari")} onDone={toHub} />}
+          {step.name === "group" && <GroupScreen key="group" results={groupResults(scoreSheets, ordered.map((p) => p.id))} playerCount={ordered.length} onBack={toHub} />}
+        </AnimatePresence>
+      </GameFrame>
     </PageTransition>
   );
+}
+
+export default function SummaryPage() {
+  return <ClientOnly><Summary /></ClientOnly>;
 }

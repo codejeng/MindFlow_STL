@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { Box, Typography, Button, Container } from "@mui/material";
+import { useEffect, useRef } from "react";
+import { Box, Typography, Button } from "@mui/material";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useGame, CHARACTERS, type PlayerMission, type MissionGoalProgress } from "@/context/GameContext";
 import { spawnMissions, MISSION_ICON_META } from "@/data/missions";
+import GameFrame, { COLUMN, Split, tabletScale } from "@/components/common/GameFrame";
+import ClientOnly from "@/components/common/ClientOnly";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import PageTransition from "@/components/common/PageTransition";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 
@@ -16,7 +19,7 @@ const PRIMARY = "#4E7B5E";
 const CARD_BG = "#FFFFFF";
 
 // --- Component ---
-export default function MissionPage() {
+function MissionDeal() {
   const router = useRouter();
   const { players, turnOrder, setGameStartTime, setGamePhase, assignMissions } = useGame();
   const spawnedRef = useRef(false);
@@ -26,7 +29,7 @@ export default function MissionPage() {
     .map((id) => players.find((p) => p.id === id))
     .filter(Boolean) as typeof players;
 
-  const [currentIdx, setCurrentIdx] = useState(0);
+  const [currentIdx, setCurrentIdx] = usePersistedState("mission.index", 0);
   const isLast = currentIdx >= orderedPlayers.length - 1;
 
   // Spawn and assign missions once on mount
@@ -74,13 +77,12 @@ export default function MissionPage() {
 
   return (
     <PageTransition>
-      <Box sx={{ minHeight: "100vh", background: BG, pb: 24 }}>
-        <Container maxWidth="sm" sx={{ pt: 3 }}>
+      <GameFrame background={BG}>
 
-          {/* Back (only shown for first player) */}
-          <Box sx={{ mb: 2 }}>
-            {currentIdx === 0 && (
-              <Button
+        {/* Back (only shown for first player) */}
+        <Box sx={{ mb: 2 }}>
+          {currentIdx === 0 && (
+            <Button
                 onClick={() => router.push("/mission-start")}
                 startIcon={<ArrowBackRoundedIcon />}
                 sx={{
@@ -89,11 +91,12 @@ export default function MissionPage() {
                   "&:hover": { backgroundColor: `${PRIMARY}12` },
                 }}
               >
-                ย้อนกลับ
-              </Button>
+              ย้อนกลับ
+            </Button>
             )}
-          </Box>
+        </Box>
 
+        <Split left={<>
           {/* Step badge + title */}
           <Box sx={{ textAlign: "center", mb: 3.5 }}>
             <Typography
@@ -142,7 +145,7 @@ export default function MissionPage() {
             </Box>
           )}
 
-          {/* Mission card -- animates per player */}
+        </>} right={
           <AnimatePresence mode="wait">
             <Box
               key={currentIdx}
@@ -243,23 +246,26 @@ export default function MissionPage() {
               </Box>
             </Box>
           </AnimatePresence>
+        } />
 
-        </Container>
+        {/* Room for the sticky button below */}
+        <Box sx={{ height: 110 }} />
+      </GameFrame>
 
-        {/* Sticky confirm button */}
-        <Box
+      {/* Sticky confirm button */}
+      <Box
           component={motion.div}
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.3 }}
           sx={{
-            position: "fixed", bottom: 40, left: 0, right: 0,
-            px: 3, pb: 2, pt: 4, zIndex: 10,
+            position: "fixed", bottom: 0, left: 0, right: 0,
+            px: { xs: 2, sm: 3 }, pb: "max(20px, env(safe-area-inset-bottom))", pt: 4, zIndex: 10,
             background: "linear-gradient(180deg,transparent 0%,rgba(250,245,236,0.97) 35%, #FAF5EC 100%)",
           }}
         >
-          <Box sx={{ maxWidth: 600, mx: "auto" }}>
-            <Button
+        <Box sx={{ maxWidth: COLUMN - 48, mx: "auto", ...tabletScale }}>
+          <Button
               variant="contained"
               fullWidth
               size="large"
@@ -274,19 +280,22 @@ export default function MissionPage() {
                 letterSpacing: "0.02em",
               }}
             >
-              เข้าใจแล้ว
-            </Button>
-            {!isLast && (
-              <Typography
+            เข้าใจแล้ว
+          </Button>
+          {!isLast && (
+            <Typography
                 variant="caption"
                 sx={{ display: "block", textAlign: "center", mt: 1, color: "#9C8B76" }}
               >
-                (ส่งมือถือให้ผู้เล่นถัดไป)
-              </Typography>
+              (ส่งมือถือให้ผู้เล่นถัดไป)
+            </Typography>
             )}
-          </Box>
         </Box>
       </Box>
     </PageTransition>
   );
+}
+
+export default function MissionPage() {
+  return <ClientOnly><MissionDeal /></ClientOnly>;
 }

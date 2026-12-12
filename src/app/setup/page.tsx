@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
+import ClientOnly from "@/components/common/ClientOnly";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import { useGame, makePlayerId, CHARACTERS } from "@/context/GameContext";
 import { pickIdentityDoor, buildGameDoors, makeRoomId, type DoorThemeId } from "@/data/doors";
 import RoomStep from "./components/RoomStep";
@@ -29,24 +30,25 @@ interface PendingPlayer extends PlayerDraft {
 // on a previous player's door reveal. A door is visible only on the "door" step
 // directly after that player submits their form.
 
-export default function SetupPage() {
+function Setup() {
   const router = useRouter();
   const {
     room, players, doors,
     resetGame, createRoom, addPlayer, setDoors, setTurnOrder, setGamePhase,
   } = useGame();
 
-  const [step, setStep]               = useState<Step>("room");
-  const [playerCount, setPlayerCount] = useState(4);
-  const [index, setIndex]             = useState(0);
-  const [draft, setDraft]             = useState<PlayerDraft>(() => emptyDraft([]));
-  const [pending, setPending]         = useState<PendingPlayer | null>(null);
+  const [step, setStep]               = usePersistedState<Step>("setup.step", "room");
+  const [playerCount, setPlayerCount] = usePersistedState("setup.playerCount", 4);
+  const [index, setIndex]             = usePersistedState("setup.index", 0);
+  const [draft, setDraft]             = usePersistedState<PlayerDraft>("setup.draft", () => emptyDraft([]));
+  const [pending, setPending]         = usePersistedState<PendingPlayer | null>("setup.pending", null);
 
   const total = room?.playerCount ?? playerCount;
 
   const handleCreateRoom = () => {
     resetGame();
     createRoom({ id: makeRoomId(), playerCount, createdAt: Date.now() });
+    setPlayerCount(playerCount);
     setIndex(0);
     setDraft(emptyDraft([]));
     setPending(null);
@@ -143,4 +145,8 @@ export default function SetupPage() {
       </motion.div>
     </AnimatePresence>
   );
+}
+
+export default function SetupPage() {
+  return <ClientOnly><Setup /></ClientOnly>;
 }

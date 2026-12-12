@@ -7,6 +7,7 @@ import VisibilityOffRoundedIcon from "@mui/icons-material/VisibilityOffRounded";
 import IdentityDoor from "@/components/common/IdentityDoor";
 import type { DoorThemeId } from "@/data/doors";
 import { SetupShell, StepHeader, ActionButton, cardSx, PRIMARY, ACCENT, HEADING, TEXT } from "./SetupUI";
+import { Split } from "@/components/common/GameFrame";
 
 interface DoorRevealStepProps {
   playerName: string;
@@ -33,42 +34,43 @@ export default function DoorRevealStep({ playerName, doorId, isLast, onConfirm }
     >
       <StepHeader label="3. Identity Door" title="นี่คือประตูของคุณ!" />
 
-      <Box
+      <Split left={
+        <Box
         component={motion.div}
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         sx={{ ...cardSx, position: "relative", overflow: "hidden", textAlign: "center", pt: 3 }}
       >
-        {/* Soft glow behind the door */}
-        <Box sx={{
+          {/* Soft glow behind the door */}
+          <Box sx={{
           position: "absolute", top: 20, left: "50%", transform: "translateX(-50%)",
           width: 260, height: 260, borderRadius: "50%",
           background: "radial-gradient(circle, rgba(242,201,76,0.28) 0%, rgba(242,201,76,0) 70%)",
-        }} />
-        {SPARKLES.map((s, i) => (
-          <Box
+          }} />
+          {SPARKLES.map((s, i) => (
+            <Box
             key={i}
             component={motion.div}
             animate={{ opacity: [0.3, 1, 0.3], scale: [0.85, 1.1, 0.85] }}
             transition={{ duration: 2.2, repeat: Infinity, delay: s.delay }}
             sx={{ position: "absolute", top: s.top, left: s.left, right: s.right }}
           >
-            <AutoAwesomeRoundedIcon sx={{ fontSize: s.size, color: "#E8B93A" }} />
-          </Box>
+              <AutoAwesomeRoundedIcon sx={{ fontSize: s.size, color: "#E8B93A" }} />
+            </Box>
         ))}
 
-        <Box
+          <Box
           component={motion.div}
           initial={{ opacity: 0, scale: 0.6, rotateY: 80 }}
           animate={{ opacity: 1, scale: 1, rotateY: 0 }}
           transition={{ type: "spring", stiffness: 120, damping: 14, delay: 0.15 }}
           sx={{ display: "flex", justifyContent: "center", position: "relative" }}
         >
-          <IdentityDoor themeId={doorId} width={190} />
-        </Box>
+            <IdentityDoor themeId={doorId} width={190} />
+          </Box>
 
-        {/* Owner tag */}
-        <Box
+          {/* Owner tag */}
+          <Box
           component={motion.div}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -78,15 +80,15 @@ export default function DoorRevealStep({ playerName, doorId, isLast, onConfirm }
             backgroundColor: `${PRIMARY}12`, border: `1.5px solid ${PRIMARY}30`,
           }}
         >
-          <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.85rem" }}>ประตูประจำตัวของ</Typography>
-          <Typography sx={{ color: PRIMARY, fontWeight: 900, fontSize: "1.2rem", wordBreak: "break-word" }}>
-            &ldquo;{playerName}&rdquo;
-          </Typography>
+            <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.85rem" }}>ประตูประจำตัวของ</Typography>
+            <Typography sx={{ color: PRIMARY, fontWeight: 900, fontSize: "1.2rem", wordBreak: "break-word" }}>
+              &ldquo;{playerName}&rdquo;
+            </Typography>
+          </Box>
         </Box>
-      </Box>
 
-      {/* Privacy reminder */}
-      <Box
+      } right={
+        <Box
         component={motion.div}
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -97,12 +99,13 @@ export default function DoorRevealStep({ playerName, doorId, isLast, onConfirm }
           display: "flex", alignItems: "center", gap: 1.5,
         }}
       >
-        <VisibilityOffRoundedIcon sx={{ color: ACCENT, fontSize: 28, flexShrink: 0 }} />
-        <Box>
-          <Typography sx={{ color: HEADING, fontWeight: 800, fontSize: "0.95rem" }}>จดจำประตูนี้ไว้ให้ดี</Typography>
-          <Typography sx={{ color: TEXT, fontSize: "0.85rem" }}>อย่าเปิดเผยให้เพื่อนเห็นนะ!</Typography>
+          <VisibilityOffRoundedIcon sx={{ color: ACCENT, fontSize: 28, flexShrink: 0 }} />
+          <Box>
+            <Typography sx={{ color: HEADING, fontWeight: 800, fontSize: "0.95rem" }}>จดจำประตูนี้ไว้ให้ดี</Typography>
+            <Typography sx={{ color: TEXT, fontSize: "0.85rem" }}>อย่าเปิดเผยให้เพื่อนเห็นนะ!</Typography>
+          </Box>
         </Box>
-      </Box>
+      } />
     </SetupShell>
   );
 }

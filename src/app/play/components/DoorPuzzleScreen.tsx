@@ -11,6 +11,7 @@ import { DOOR_THEMES, doorLetter, type DoorGuess, type DoorThemeId } from "@/dat
 import { eliminatedDoors } from "@/data/hints";
 import HintScreen from "./HintScreen";
 import { Screen, ScreenHeader, PlayerAvatar, cardSx, PRIMARY, ACCENT, HEADING, TEXT, MUTED } from "@/components/common/GameUI";
+import { Split } from "@/components/common/GameFrame";
 
 interface DoorPuzzleScreenProps {
   player: Player;             // the one guessing
@@ -60,12 +61,12 @@ export default function DoorPuzzleScreen({ player, players, onBack, onSubmit }: 
         <Typography sx={{ fontWeight: 700, fontSize: "0.82rem" }}>{player.name} ดูหน้านี้คนเดียว อย่าให้เพื่อนเห็น</Typography>
       </Box>
 
-      {/* Doors */}
-      <Box sx={{
+      <Split left={
+        <Box sx={{
         ...cardSx, p: 1.5, display: "grid", gap: 0.5,
         gridTemplateColumns: `repeat(${doors.length === 6 ? 3 : doors.length === 10 ? 5 : 4}, 1fr)`,
-      }}>
-        {doors.map((door, i) => {
+        }}>
+          {doors.map((door, i) => {
           const owner = ownerOf(door.id);
           const out = crossedOut.includes(door.id);
           const theme = DOOR_THEMES[door.id];
@@ -95,12 +96,13 @@ export default function DoorPuzzleScreen({ player, players, onBack, onSubmit }: 
             </ButtonBase>
           );
         })}
-      </Box>
+        </Box>
 
-      {/* Who the next tapped door is for */}
-      <Typography sx={{ color: HEADING, fontWeight: 800, fontSize: "0.95rem", mt: 2, mb: 0.75 }}>เลือกให้กับ</Typography>
-      <Box role="radiogroup" aria-label="เลือกให้กับ" sx={{ display: "grid", gridTemplateColumns: `repeat(${people.length}, 1fr)`, gap: 0.75 }}>
-        {people.map((p) => {
+      } right={<>
+        {/* Who the next tapped door is for */}
+        <Typography sx={{ color: HEADING, fontWeight: 800, fontSize: "0.95rem", mt: 2, mb: 0.75 }}>เลือกให้กับ</Typography>
+        <Box role="radiogroup" aria-label="เลือกให้กับ" sx={{ display: "grid", gridTemplateColumns: `repeat(${people.length}, 1fr)`, gap: 0.75 }}>
+          {people.map((p) => {
           const active = p.id === activeId;
           const index = doors.findIndex((d) => d.id === guess[p.id]);
           return (
@@ -123,29 +125,30 @@ export default function DoorPuzzleScreen({ player, players, onBack, onSubmit }: 
             </ButtonBase>
           );
         })}
-      </Box>
-
-      {/* Answers already checked, so they can be compared with the next try */}
-      {myHints.length > 0 && (
-        <Box component="ul" aria-label="คำตอบที่ตรวจแล้ว" sx={{ m: 0, mt: 2, p: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 0.75 }}>
-          {myHints.map((hint, i) => (
-            <Box component="li" key={i} sx={{ px: 1.75, py: 1.1, borderRadius: "16px", backgroundColor: "#FFF5DA" }}>
-              <Typography sx={{ color: "#5E4716", fontWeight: 800, fontSize: "0.92rem", lineHeight: 1.5 }}>{hint.text}</Typography>
-              <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.8rem", lineHeight: 1.5 }}>
-                {people.map((p) => `${p.id === player.id ? "ตัวเอง" : p.name} ${doorLetter(doors.findIndex((d) => d.id === hint.guess?.[p.id]))}`).join(" · ")}
-              </Typography>
-            </Box>
-          ))}
         </Box>
+
+        {/* Answers already checked, so they can be compared with the next try */}
+        {myHints.length > 0 && (
+          <Box component="ul" aria-label="คำตอบที่ตรวจแล้ว" sx={{ m: 0, mt: 2, p: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 0.75 }}>
+            {myHints.map((hint, i) => (
+              <Box component="li" key={i} sx={{ px: 1.75, py: 1.1, borderRadius: "16px", backgroundColor: "#FFF5DA" }}>
+                <Typography sx={{ color: "#5E4716", fontWeight: 800, fontSize: "0.92rem", lineHeight: 1.5 }}>{hint.text}</Typography>
+                <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.8rem", lineHeight: 1.5 }}>
+                  {people.map((p) => `${p.id === player.id ? "ตัวเอง" : p.name} ${doorLetter(doors.findIndex((d) => d.id === hint.guess?.[p.id]))}`).join(" · ")}
+                </Typography>
+              </Box>
+          ))}
+          </Box>
       )}
 
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, mt: 2 }}>
-        <ActionButton tone="gold" onClick={() => setShowHints(true)} startIcon={<LightbulbRoundedIcon />}>ขอคำใบ้</ActionButton>
-        <ActionButton disabled={!complete} onClick={() => onSubmit(guess)}>ยืนยันคำตอบ</ActionButton>
-        <Typography sx={{ color: TEXT, fontSize: "0.82rem", fontWeight: 600, textAlign: "center" }}>
-          ต้องถูกทุกคนในครั้งเดียว และทายได้ครั้งเดียวต่อเทิร์น
-        </Typography>
-      </Box>
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, mt: 2 }}>
+          <ActionButton tone="gold" onClick={() => setShowHints(true)} startIcon={<LightbulbRoundedIcon />}>ขอคำใบ้</ActionButton>
+          <ActionButton disabled={!complete} onClick={() => onSubmit(guess)}>ยืนยันคำตอบ</ActionButton>
+          <Typography sx={{ color: TEXT, fontSize: "0.82rem", fontWeight: 600, textAlign: "center" }}>
+            ต้องถูกทุกคนในครั้งเดียว และทายได้ครั้งเดียวต่อเทิร์น
+          </Typography>
+        </Box>
+      </>} />
     </Screen>
   );
 }

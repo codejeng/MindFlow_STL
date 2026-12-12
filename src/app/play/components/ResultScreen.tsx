@@ -15,6 +15,7 @@ import { isGameMaster, useGame, type Player } from "@/context/GameContext";
 import { supportPoints } from "@/data/finalPhase";
 import { rankScores } from "@/data/ranking";
 import { Screen, PlayerAvatar, CrownIcon, cardSx, PRIMARY, ACCENT, GOLD, GOLD_TEXT, HEADING, TEXT, MUTED } from "@/components/common/GameUI";
+import { Split } from "@/components/common/GameFrame";
 
 interface ResultScreenProps {
   players: Player[];
@@ -59,12 +60,13 @@ function Success({ players, onEditCoins }: { players: Player[]; onEditCoins: () 
   const winners = ranking.filter((r) => r.rank === 1).map((r) => playerOf(r.id).name);
 
   return (
-    <>
+    <Split left={<>
       <ResultHeader
         icon={<EmojiEventsRoundedIcon sx={{ color: GOLD }} />}
         title={<>SUCCESS<br />Escape Together</>} subtitle="ภารกิจสำเร็จ! ทุกคนออกจากเขาวงกตได้แล้ว"
       />
       <Box sx={{ height: 230, mt: 1 }}><FriendsArt characterIds={players.map((p) => p.characterId)} /></Box>
+    </>} right={
 
       <Box sx={{ ...cardSx, position: "relative", textAlign: "center", mt: 1.5 }}>
         <Typography component="h1" sx={{ color: "#A4433F", fontWeight: 900, fontSize: "1.6rem", lineHeight: 1.3 }}>We Made It Together!</Typography>
@@ -112,7 +114,7 @@ function Success({ players, onEditCoins }: { players: Player[]; onEditCoins: () 
         </Box>
         <Button onClick={onEditCoins} sx={{ mt: 1, color: TEXT, fontWeight: 700, textTransform: "none", borderRadius: "12px" }}>แก้จำนวนเหรียญ</Button>
       </Box>
-    </>
+    } />
   );
 }
 
@@ -120,12 +122,13 @@ function Success({ players, onEditCoins }: { players: Player[]; onEditCoins: () 
 
 function Incomplete({ players }: { players: Player[] }) {
   return (
-    <>
+    <Split left={<>
       <ResultHeader
         icon={<HourglassBottomRoundedIcon sx={{ color: "#C98F1E" }} />}
         title={<>INCOMPLETE<br />The Journey Continues</>} subtitle="ภารกิจยังไม่สำเร็จ"
       />
       <Box sx={{ height: 200, mt: 1 }}><JourneyArt /></Box>
+    </>} right={
 
       <Box sx={{ ...cardSx, position: "relative", textAlign: "center", mt: 1.5 }}>
         <Typography component="h1" role="status" sx={{ color: HEADING, fontWeight: 900, fontSize: "1.45rem", lineHeight: 1.3 }}>Every Journey Takes Time.</Typography>
@@ -154,6 +157,6 @@ function Incomplete({ players }: { players: Player[] }) {
           <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.85rem" }}>ยังไม่บรรลุเป้าหมายร่วมกัน</Typography>
         </Box>
       </Box>
-    </>
+    } />
   );
 }

@@ -7,14 +7,16 @@ import { Screen, ScreenHeader, cardSx, HEADING, TEXT, MUTED } from "@/components
 import type { Player } from "@/context/GameContext";
 import { JOHARI_AREAS, areaText, dimensionOf, type DimensionResult } from "@/data/reflection";
 import { AREA_LOOK } from "./areaLook";
+import { Split } from "@/components/common/GameFrame";
 
 export default function JohariScreen({ player, results, onBack, onNext }: { player: Player; results: DimensionResult[]; onBack: () => void; onNext: () => void }) {
   return (
     <Screen>
       <ScreenHeader onBack={onBack} title={<>Johari Window<br />ของคุณ</>} subtitle={player.name} />
 
-      <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, mb: 2 }}>
-        {JOHARI_AREAS.map((area) => {
+      <Split left={
+        <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, mb: 2 }}>
+          {JOHARI_AREAS.map((area) => {
           const { icon: Icon, color, bg } = AREA_LOOK[area.id];
           const inside = results.filter((r) => r.area === area.id);
           return (
@@ -33,10 +35,11 @@ export default function JohariScreen({ player, results, onBack, onNext }: { play
             </Box>
           );
         })}
-      </Box>
+        </Box>
 
-      <Box sx={{ ...cardSx, mb: 2.5, display: "flex", flexDirection: "column", gap: 1.75 }}>
-        {results.map((r) => {
+      } right={<>
+        <Box sx={{ ...cardSx, mb: 2.5, display: "flex", flexDirection: "column", gap: 1.75 }}>
+          {results.map((r) => {
           const look = r.area && AREA_LOOK[r.area];
           return (
             <Box key={r.dimension}>
@@ -48,8 +51,9 @@ export default function JohariScreen({ player, results, onBack, onNext }: { play
             </Box>
           );
         })}
-      </Box>
-      <ActionButton onClick={onNext} endIcon={<ChevronRightRoundedIcon />}>สรุปและก้าวต่อไป</ActionButton>
+        </Box>
+        <ActionButton onClick={onNext} endIcon={<ChevronRightRoundedIcon />}>สรุปและก้าวต่อไป</ActionButton>
+      </>} />
     </Screen>
   );
 }

@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { useState } from "react";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import SportsEsportsRoundedIcon from "@mui/icons-material/SportsEsportsRounded";
 import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
 import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
@@ -12,6 +13,8 @@ import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
 import ImportContactsRoundedIcon from "@mui/icons-material/ImportContactsRounded";
 import FeedbackFAB from "@/components/common/FeedbackFAB";
+import ResumeGameButton from "@/components/common/ResumeGameButton";
+import { LARGE_TABLET, Split, tabletCenter } from "@/components/common/GameFrame";
 import CSSParticles from "@/components/common/CSSParticles";
 
 const PRIMARY = "#4E7B5E"; // Old brand green
@@ -22,6 +25,8 @@ const BG_BOT  = "#F5EFE6";
 export default function Home() {
   const router = useRouter();
   const { user, loading, signOut } = useAuth();
+  // A game in progress is kept until a new room is really created
+  const [, setSetupStep] = usePersistedState("setup.step", "room");
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
   return (
@@ -78,51 +83,53 @@ export default function Home() {
       {/* ── Main content ── */}
       <Box sx={{
         width: "100%", maxWidth: 400,
-        display: "flex", flexDirection: "column", alignItems: "center",
-        px: 3, pt: 5, pb: 12,
+        px: 3, pt: 5, pb: 12, ...tabletCenter,
+        [LARGE_TABLET]: { zoom: 1.4 },
       }}>
 
-        {/* Logo */}
-        <Box component={motion.div}
+        <Split left={<>
+          {/* Logo */}
+          <Box component={motion.div}
           initial={{ opacity: 0, scale: 0.85 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 0.55, type: "spring", stiffness: 180 }}
-          sx={{ mb: -4 }}>
-          <Image src="/images/logo.png" alt="Mindflow" width={260} height={260}
+          sx={{ mb: -4, textAlign: "center" }}>
+            <Image src="/images/logo.png" alt="Mindflow" width={260} height={260}
             style={{ objectFit: "contain" }} priority />
-        </Box>
+          </Box>
 
-        {/* Subtitle */}
-        <Box component={motion.div}
+          {/* Subtitle */}
+          <Box component={motion.div}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }}
           transition={{ duration: 0.55, delay: 0.22 }}
           sx={{ textAlign: "center", mb: 4, px: 1 }}>
-          <Typography sx={{ color: "#D1868B", fontSize: "1.15rem", lineHeight: 1.4, fontWeight: 800, mb: 1 }}>
-            The Path to Understanding Ecosystem
-          </Typography>
-          <Typography sx={{ color: "#7A6248", fontSize: "1rem", lineHeight: 1.6, fontWeight: 400 }}>
-            ที่สร้างโอกาสให้เด็กและเยาวชน
-          </Typography>
-          <Typography sx={{ color: "#7A6248", fontSize: "1rem", lineHeight: 1.6, fontWeight: 400 }}>
-            ผ่านจุดเริ่มต้นเล็กๆ จากการเล่น
-          </Typography>
-        </Box>
+            <Typography sx={{ color: "#D1868B", fontSize: "1.15rem", lineHeight: 1.4, fontWeight: 800, mb: 1 }}>
+              The Path to Understanding Ecosystem
+            </Typography>
+            <Typography sx={{ color: "#7A6248", fontSize: "1rem", lineHeight: 1.6, fontWeight: 400 }}>
+              ที่สร้างโอกาสให้เด็กและเยาวชน
+            </Typography>
+            <Typography sx={{ color: "#7A6248", fontSize: "1rem", lineHeight: 1.6, fontWeight: 400 }}>
+              ผ่านจุดเริ่มต้นเล็กๆ จากการเล่น
+            </Typography>
+          </Box>
 
-        {/* Hero Image */}
-        <Box component={motion.div}
+          {/* Hero Image */}
+          <Box component={motion.div}
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.3 }}
           sx={{
             width: "100%",
             maxWidth: 380,
+            mx: "auto",
             mb: 5,
             px: 1,
             display: "flex",
             justifyContent: "center",
           }}
         >
-          <Image
+            <Image
             src="/images/hero-board.png"
             alt="Mindflow Board Game"
             width={1024}
@@ -136,18 +143,20 @@ export default function Home() {
             }}
             priority
           />
-        </Box>
+          </Box>
 
-        {/* Buttons */}
-        <Box component={motion.div}
+        </>} right={
+          <Box component={motion.div}
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.42 }}
           sx={{ width: "100%", display: "flex", flexDirection: "column", gap: 2, position: "relative", zIndex: 5 }}>
 
-          {/* เล่นเกม */}
-          <Button variant="contained" fullWidth size="large"
-            onClick={() => router.push("/setup")}
+            <ResumeGameButton />
+
+            {/* เล่นเกม */}
+            <Button variant="contained" fullWidth size="large"
+            onClick={() => { setSetupStep("room"); router.push("/setup"); }}
             component={motion.button}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.97 }}
@@ -169,11 +178,11 @@ export default function Home() {
                 boxShadow: `0 10px 35px rgba(78,123,94,0.45)`,
               },
             }}>
-            เล่นเกม
-          </Button>
+              เล่นเกม
+            </Button>
 
-          {/* วิธีการเล่น */}
-          <Button variant="contained" fullWidth size="large"
+            {/* วิธีการเล่น */}
+            <Button variant="contained" fullWidth size="large"
             onClick={() => router.push("/guide")}
             component={motion.button}
             whileHover={{ scale: 1.02 }}
@@ -193,11 +202,11 @@ export default function Home() {
               "& .MuiButton-endIcon": { ml: "auto", color: "#A88D6F" },
               "&:hover": { background: "#FFFFFF", boxShadow: "0 8px 25px rgba(0,0,0,0.09)" },
             }}>
-            วิธีการเล่น
-          </Button>
+              วิธีการเล่น
+            </Button>
 
-          {/* ปรึกษาผู้เชี่ยวชาญ */}
-          <Button variant="contained" fullWidth size="large"
+            {/* ปรึกษาผู้เชี่ยวชาญ */}
+            <Button variant="contained" fullWidth size="large"
             onClick={() => router.push("/consult")}
             component={motion.button}
             whileHover={{ scale: 1.02 }}
@@ -220,9 +229,10 @@ export default function Home() {
                 boxShadow: `0 10px 35px rgba(207,107,62,0.45)`,
               },
             }}>
-            ปรึกษาผู้เชี่ยวชาญ
-          </Button>
-        </Box>
+              ปรึกษาผู้เชี่ยวชาญ
+            </Button>
+          </Box>
+        } />
       </Box>
 
       <FeedbackFAB />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import { Box, Typography, Button, Container, Chip, Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
 import { AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
@@ -8,8 +8,10 @@ import { useGame, isGameMaster, CHARACTERS, type Player } from "@/context/GameCo
 import { LIFE_EVENT_CARD_COUNT } from "@/data/questions";
 import { isGuessCorrect, type DoorGuess } from "@/data/doors";
 import { finalRoundsLeft, finalTurnsLeft, pendingHelpers, type EndReason } from "@/data/finalPhase";
+import ClientOnly from "@/components/common/ClientOnly";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import PageTransition from "@/components/common/PageTransition";
-import CSSParticles from "@/components/common/CSSParticles";
+import GameFrame from "@/components/common/GameFrame";
 import DashboardScreen from "./components/DashboardScreen";
 import MissionGateScreen from "./components/MissionGateScreen";
 import DoorPuzzleScreen from "./components/DoorPuzzleScreen";
@@ -35,10 +37,9 @@ type PlayState =
   | "final_phase_intro" | "game_master" | "assist_result" | "scores" | "history"
   | "ending" | "coin_count" | "result";
 
-const BG = "#FDF6EE";
 const PRIMARY = "#5A7A65";
 
-export default function PlayPage() {
+function Play() {
   const router = useRouter();
   const {
     players, turnOrder, currentTurnIndex,
@@ -49,15 +50,15 @@ export default function PlayPage() {
     turnNumber, finalPhaseStart, abilityHistory, channelHistory, endGame, recordWrongGuess,
   } = useGame();
 
-  const [playState, setPlayState]         = useState<PlayState>("dashboard");
+  const [playState, setPlayState]         = usePersistedState<PlayState>("play.screen", "dashboard");
   const [confirmFinish, setConfirmFinish] = useState(false);
-  const [coinNote, setCoinNote] = useState<CoinNote | null>(null);
+  const [coinNote, setCoinNote] = usePersistedState<CoinNote | null>("play.coinNote", null);
 
-  const [puzzleCorrect, setPuzzleCorrect] = useState(false);
-  const [masterId, setMasterId] = useState<string | null>(null);
-  const [assist, setAssist] = useState<AssistResult | null>(null);
+  const [puzzleCorrect, setPuzzleCorrect] = usePersistedState("play.puzzleCorrect", false);
+  const [masterId, setMasterId] = usePersistedState<string | null>("play.masterId", null);
+  const [assist, setAssist] = usePersistedState<AssistResult | null>("play.assist", null);
   // Screens still to show before the next turn, e.g. announcement then dashboard
-  const [upNext, setUpNext] = useState<PlayState[]>([]);
+  const [upNext, setUpNext] = usePersistedState<PlayState[]>("play.upNext", []);
 
   const currentPlayer = getCurrentPlayer();
   const orderedPlayers = turnOrder
@@ -78,23 +79,23 @@ export default function PlayPage() {
 
   // ── Finishing a card ───────────────────────────────────────────────────────
 
-  const handleLifeEventFinish = useCallback(() => {
+  const handleLifeEventFinish = () => {
     if (!currentPlayer) return;
     recordChannelPlay({ playerId: currentPlayer.id, channel: "life-event", turnIndex: currentTurnIndex });
     updateMissionProgress(currentPlayer.id, "life-event");
     setCoinNote(null);
     setPlayState("mission_update");
-  }, [currentPlayer, currentTurnIndex, updateMissionProgress, recordChannelPlay]);
+  };
 
-  const handleGoodMomentFinish = useCallback(() => {
+  const handleGoodMomentFinish = () => {
     if (!currentPlayer) return;
     recordChannelPlay({ playerId: currentPlayer.id, channel: "good-moments", turnIndex: currentTurnIndex });
     updateMissionProgress(currentPlayer.id, "good-moments");
     setCoinNote({ text: `${currentPlayer.name} รับ 1 เหรียญจากกองกลาง`, gain: true });
     setPlayState("mission_update");
-  }, [currentPlayer, currentTurnIndex, updateMissionProgress, recordChannelPlay]);
+  };
 
-  const handleChallengeResult = useCallback((success: boolean) => {
+  const handleChallengeResult = (success: boolean) => {
     if (!currentPlayer) return;
     recordChannelPlay({ playerId: currentPlayer.id, channel: "challenge-moments", turnIndex: currentTurnIndex, success });
     if (success) updateMissionProgress(currentPlayer.id, "challenge");
@@ -102,7 +103,7 @@ export default function PlayPage() {
       ? { text: "ทุกคนรับคนละ 2 เหรียญจากกองกลาง", gain: true }
       : { text: "ทุกคนคืนคนละ 1 เหรียญเข้ากองกลาง", gain: false });
     setPlayState("mission_update");
-  }, [currentPlayer, currentTurnIndex, updateMissionProgress, recordChannelPlay]);
+  };
 
   // ── Between turns ──────────────────────────────────────────────────────────
 
@@ -140,11 +141,11 @@ export default function PlayPage() {
     }
   };
 
-  const handleGateCleared = useCallback(() => {
+  const handleGateCleared = () => {
     if (!currentPlayer) return;
     passMissionGate(currentPlayer.id);
     setPlayState("door_puzzle");
-  }, [currentPlayer, passMissionGate]);
+  };
 
   const handleGuess = (guess: DoorGuess) => {
     if (!currentPlayer) return;
@@ -166,10 +167,10 @@ export default function PlayPage() {
     else passTurn([assist ? "assist_result" : "final_phase_intro"]);
   };
 
-  const openMaster = useCallback((playerId: string) => {
+  const openMaster = (playerId: string) => {
     setMasterId(playerId);
     setPlayState("game_master");
-  }, []);
+  };
 
   const handleEndGame = (reason: EndReason) => {
     setConfirmFinish(false);
@@ -177,10 +178,10 @@ export default function PlayPage() {
     showInOrder(["ending"]);
   };
 
-  const handleFinalFinish = useCallback(() => {
+  const handleFinalFinish = () => {
     finishGame();
     router.push("/summary");
-  }, [finishGame, router]);
+  };
 
   if (!currentPlayer) {
     return (
@@ -193,165 +194,158 @@ export default function PlayPage() {
 
   return (
     <PageTransition>
-      <Box sx={{ minHeight: "100vh", background: BG, pb: 6, position: "relative", overflowX: "hidden" }}>
-        <CSSParticles />
-        <Container maxWidth="sm" sx={{ py: 3, position: "relative", zIndex: 1 }}>
-
-          {/* Top Bar */}
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: isOver ? 0 : 3 }}>
-            {!isOver && (
-              <Chip
-                label={`เทิร์น ${currentTurnIndex + 1} / ${turnOrder.length}`}
-                sx={{ backgroundColor: PRIMARY, color: "white", fontWeight: 600 }}
-              />
+      <GameFrame topBar={!isOver && (
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
+          <Chip
+            label={`เทิร์น ${currentTurnIndex + 1} / ${turnOrder.length}`}
+            sx={{ backgroundColor: PRIMARY, color: "white", fontWeight: 600 }}
+          />
+          <Button
+            variant="outlined" color="error" size="small"
+            startIcon={<StopCircleRoundedIcon />}
+            onClick={() => setConfirmFinish(true)}
+            sx={{ borderRadius: 2 }}
+          >
+            จบเกม
+          </Button>
+        </Box>
+      )}
+      >
+        {/* Screens */}
+        <AnimatePresence mode="wait">
+          {playState === "dashboard" && (
+            <DashboardScreen
+              key="dashboard"
+              players={orderedPlayers}
+              currentPlayer={currentPlayer}
+              onPlay={() => setPlayState("turn")}
+              onMissionGate={() => handleSelectChannel("mission-gate")}
+              onOpenMaster={openMaster}
+              roundsLeft={roundsLeft}
+              onScores={() => setPlayState("scores")}
+              onHistory={() => setPlayState("history")}
+            />
             )}
-            {!isOver && (
-              <Button
-                variant="outlined" color="error" size="small"
-                startIcon={<StopCircleRoundedIcon />}
-                onClick={() => setConfirmFinish(true)}
-                sx={{ borderRadius: 2 }}
-              >
-                จบเกม
-              </Button>
+          {playState === "turn" && (
+            <TurnStartScreen
+              key="turn"
+              currentPlayer={currentPlayer}
+              char={char}
+              turnIndex={currentTurnIndex}
+              totalTurns={turnOrder.length}
+              onSelectChannel={handleSelectChannel}
+              onSkip={endTurn}
+              onBack={() => setPlayState("dashboard")}
+            />
             )}
-          </Box>
-
-          {/* Screens */}
-          <AnimatePresence mode="wait">
-            {playState === "dashboard" && (
-              <DashboardScreen
-                key="dashboard"
-                players={orderedPlayers}
-                currentPlayer={currentPlayer}
-                onPlay={() => setPlayState("turn")}
-                onMissionGate={() => handleSelectChannel("mission-gate")}
-                onOpenMaster={openMaster}
-                roundsLeft={roundsLeft}
-                onScores={() => setPlayState("scores")}
-                onHistory={() => setPlayState("history")}
-              />
+          {playState === "life_event_action" && (
+            <LifeEventActionScreen
+              key="life_event_action"
+              currentPlayer={currentPlayer}
+              onDone={handleLifeEventFinish}
+              onBack={() => setPlayState("turn")}
+            />
             )}
-            {playState === "turn" && (
-              <TurnStartScreen
-                key="turn"
-                currentPlayer={currentPlayer}
-                char={char}
-                turnIndex={currentTurnIndex}
-                totalTurns={turnOrder.length}
-                onSelectChannel={handleSelectChannel}
-                onSkip={endTurn}
-                onBack={() => setPlayState("dashboard")}
-              />
+          {playState === "good_moment_action" && (
+            <GoodMomentActionScreen
+              key="good_moment_action"
+              currentPlayer={currentPlayer}
+              onDone={handleGoodMomentFinish}
+              onBack={() => setPlayState("turn")}
+            />
             )}
-            {playState === "life_event_action" && (
-              <LifeEventActionScreen
-                key="life_event_action"
-                currentPlayer={currentPlayer}
-                onDone={handleLifeEventFinish}
-                onBack={() => setPlayState("turn")}
-              />
+          {playState === "challenge_moment_action" && (
+            <ChallengeMomentActionScreen
+              key="challenge_moment_action"
+              currentPlayer={currentPlayer}
+              onResult={handleChallengeResult}
+              onBack={() => setPlayState("turn")}
+            />
             )}
-            {playState === "good_moment_action" && (
-              <GoodMomentActionScreen
-                key="good_moment_action"
-                currentPlayer={currentPlayer}
-                onDone={handleGoodMomentFinish}
-                onBack={() => setPlayState("turn")}
-              />
-            )}
-            {playState === "challenge_moment_action" && (
-              <ChallengeMomentActionScreen
-                key="challenge_moment_action"
-                currentPlayer={currentPlayer}
-                onResult={handleChallengeResult}
-                onBack={() => setPlayState("turn")}
-              />
-            )}
-            {playState === "mission_update" && (
-              <MissionUpdateScreen
-                key="mission_update"
-                coinNote={coinNote}
-                onNext={() => {
+          {playState === "mission_update" && (
+            <MissionUpdateScreen
+              key="mission_update"
+              coinNote={coinNote}
+              onNext={() => {
                   setCoinNote(null);
                   endTurn();
-                }}
-              />
+              }}
+            />
             )}
-            {playState === "mission_gate" && (
-              <MissionGateScreen
-                key="mission_gate"
-                player={currentPlayer}
-                onBack={() => { setPlayState("dashboard"); }}
-                onPassed={handleGateCleared}
-                onNotYet={endTurn}
-              />
+          {playState === "mission_gate" && (
+            <MissionGateScreen
+              key="mission_gate"
+              player={currentPlayer}
+              onBack={() => { setPlayState("dashboard"); }}
+              onPassed={handleGateCleared}
+              onNotYet={endTurn}
+            />
             )}
-            {playState === "door_puzzle" && (
-              <DoorPuzzleScreen
-                key="door_puzzle"
-                player={currentPlayer}
-                players={orderedPlayers}
-                onBack={() => setPlayState("mission_gate")}
-                onSubmit={handleGuess}
-              />
+          {playState === "door_puzzle" && (
+            <DoorPuzzleScreen
+              key="door_puzzle"
+              player={currentPlayer}
+              players={orderedPlayers}
+              onBack={() => setPlayState("mission_gate")}
+              onSubmit={handleGuess}
+            />
             )}
-            {playState === "puzzle_result" && (
-              <PuzzleResultScreen
-                key="puzzle_result"
-                player={currentPlayer}
-                correct={puzzleCorrect}
-                onNext={handleResultNext}
-              />
+          {playState === "puzzle_result" && (
+            <PuzzleResultScreen
+              key="puzzle_result"
+              player={currentPlayer}
+              correct={puzzleCorrect}
+              onNext={handleResultNext}
+            />
             )}
-            {playState === "final_phase_intro" && (
-              <FinalPhaseIntroScreen key="final_phase_intro" onNext={showNext} />
+          {playState === "final_phase_intro" && (
+            <FinalPhaseIntroScreen key="final_phase_intro" onNext={showNext} />
             )}
-            {playState === "assist_result" && assist && (
-              <AssistResultScreen key="assist_result" result={assist} onNext={showNext} />
+          {playState === "assist_result" && assist && (
+            <AssistResultScreen key="assist_result" result={assist} onNext={showNext} />
             )}
-            {playState === "game_master" && masterId && turnsLeft !== null && (
-              <GameMasterScreen
-                key="game_master"
-                masterId={masterId}
-                players={orderedPlayers}
-                currentIndex={currentTurnIndex}
-                turnsLeft={turnsLeft}
-                onSelectMaster={setMasterId}
-                onDone={() => setPlayState("dashboard")}
-              />
+          {playState === "game_master" && masterId && turnsLeft !== null && (
+            <GameMasterScreen
+              key="game_master"
+              masterId={masterId}
+              players={orderedPlayers}
+              currentIndex={currentTurnIndex}
+              turnsLeft={turnsLeft}
+              onSelectMaster={setMasterId}
+              onDone={() => setPlayState("dashboard")}
+            />
             )}
-            {playState === "scores" && (
-              <ScoresScreen key="scores" players={orderedPlayers} onBack={() => setPlayState("dashboard")} />
+          {playState === "scores" && (
+            <ScoresScreen key="scores" players={orderedPlayers} onBack={() => setPlayState("dashboard")} />
             )}
-            {playState === "history" && (
-              <HistoryScreen key="history" players={orderedPlayers} onBack={() => setPlayState("dashboard")} />
+          {playState === "history" && (
+            <HistoryScreen key="history" players={orderedPlayers} onBack={() => setPlayState("dashboard")} />
             )}
-            {playState === "ending" && (
-              <EndingScreen
-                key="ending"
+          {playState === "ending" && (
+            <EndingScreen
+              key="ending"
                 // Coins only matter when there is a winner to announce
-                onNext={() => setPlayState(everyoneOut ? "coin_count" : "result")}
-              />
+              onNext={() => setPlayState(everyoneOut ? "coin_count" : "result")}
+            />
             )}
-            {playState === "coin_count" && (
-              <CoinCountScreen key="coin_count" players={orderedPlayers} onDone={() => setPlayState("result")} />
+          {playState === "coin_count" && (
+            <CoinCountScreen key="coin_count" players={orderedPlayers} onDone={() => setPlayState("result")} />
             )}
-            {playState === "result" && (
-              <ResultScreen
-                key="result"
-                players={orderedPlayers}
-                onEditCoins={() => setPlayState("coin_count")}
-                onNext={handleFinalFinish}
-              />
+          {playState === "result" && (
+            <ResultScreen
+              key="result"
+              players={orderedPlayers}
+              onEditCoins={() => setPlayState("coin_count")}
+              onNext={handleFinalFinish}
+            />
             )}
-          </AnimatePresence>
-        </Container>
-      </Box>
+        </AnimatePresence>
+      </GameFrame>
 
       {/* Finish game dialog */}
       <Dialog open={confirmFinish} onClose={() => setConfirmFinish(false)}
-        PaperProps={{ sx: { borderRadius: 2, p: 1 } }}>
+        PaperProps={{ sx: { borderRadius: 2, p: 1 } }}
+      >
         <DialogTitle fontWeight={700}>
           จบเกม?
         </DialogTitle>
@@ -374,4 +368,8 @@ export default function PlayPage() {
       </Dialog>
     </PageTransition>
   );
+}
+
+export default function PlayPage() {
+  return <ClientOnly><Play /></ClientOnly>;
 }

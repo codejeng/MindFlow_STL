@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import Image from "next/image";
 import { Box, Button, Typography } from "@mui/material";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
@@ -8,7 +8,10 @@ import { useRouter } from "next/navigation";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import SkipNextRoundedIcon from "@mui/icons-material/SkipNextRounded";
+import ClientOnly from "@/components/common/ClientOnly";
+import { tabletScale } from "@/components/common/GameFrame";
 import ActionButton from "@/components/common/ActionButton";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import { useGame } from "@/context/GameContext";
 import { GateArt, MazeArt, DoorArt, CardsArt, MissionGateArt, FriendsArt } from "@/components/common/StoryArt";
 
@@ -163,10 +166,14 @@ const ghostButton = {
   "&:hover": { backgroundColor: "rgba(255,255,255,0.55)" },
 } as const;
 
-export default function IntroPage() {
+function Intro() {
   const router = useRouter();
   const { players } = useGame();
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = usePersistedState("intro.scene", 0);
+
+  // The game has started, so opening /setup from here on means starting a new one
+  const [, setSetupStep] = usePersistedState("setup.step", "room");
+  useEffect(() => setSetupStep("room"), [setSetupStep]);
 
   const scenes = buildScenes(players.map((p) => p.characterId));
   const scene  = scenes[index];
@@ -183,7 +190,7 @@ export default function IntroPage() {
           position: "relative", zIndex: 1, flex: 1,
           width: "100%", maxWidth: 520, mx: "auto", px: 2.5,
           pt: 1.5, pb: "max(20px, env(safe-area-inset-bottom))",
-          display: "flex", flexDirection: "column",
+          display: "flex", flexDirection: "column", ...tabletScale,
         }}>
           {/* Top bar */}
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 40 }}>
@@ -259,4 +266,8 @@ export default function IntroPage() {
       </Box>
     </MotionConfig>
   );
+}
+
+export default function IntroPage() {
+  return <ClientOnly><Intro /></ClientOnly>;
 }

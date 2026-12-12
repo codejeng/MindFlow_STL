@@ -10,6 +10,7 @@ import { MissionGateArt } from "@/components/common/StoryArt";
 import { useGame, type Player } from "@/context/GameContext";
 import { MISSION_ICON_META } from "@/data/missions";
 import { Screen, ScreenHeader, cardSx, PRIMARY, HEADING, TEXT } from "@/components/common/GameUI";
+import { Split } from "@/components/common/GameFrame";
 
 const MISSION_SKIP_COST = 7; // Heart Coins, paid on the board
 
@@ -31,21 +32,21 @@ export default function MissionGateScreen({ player, onBack, onPassed, onNotYet }
     <Screen>
       <ScreenHeader onBack={onBack} title="" />
 
-      <Box sx={{ height: 230, mt: -5 }}><MissionGateArt /></Box>
+      <Split left={<Box sx={{ height: 230, mt: -5 }}><MissionGateArt /></Box>} right={
 
-      <Box sx={{ ...cardSx, position: "relative", mt: 1.5, textAlign: "center" }}>
-        <Typography sx={{ color: HEADING, fontWeight: 900, fontSize: "1.3rem", lineHeight: 1.4 }}>
-          {player.name} ตกที่ Mission Gate!
-        </Typography>
-        <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.98rem", mb: 2 }}>
-          {player.missionGatePassed
+        <Box sx={{ ...cardSx, position: "relative", mt: 1.5, textAlign: "center" }}>
+          <Typography sx={{ color: HEADING, fontWeight: 900, fontSize: "1.3rem", lineHeight: 1.4 }}>
+            {player.name} ตกที่ Mission Gate!
+          </Typography>
+          <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.98rem", mb: 2 }}>
+            {player.missionGatePassed
             ? "คุณผ่านภารกิจแล้ว ทายประตูได้เลย"
             : "คุณทำภารกิจที่ได้รับสำเร็จแล้วหรือไม่?"}
-        </Typography>
+          </Typography>
 
-        {!player.missionGatePassed && (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mb: 2, textAlign: "left" }}>
-            {player.missions.map((m) => {
+          {!player.missionGatePassed && (
+            <Box sx={{ display: "flex", flexDirection: "column", gap: 1, mb: 2, textAlign: "left" }}>
+              {player.missions.map((m) => {
               const complete = m.goals.every((g) => g.progress >= g.target);
               const meta = MISSION_ICON_META[m.goals[0]?.type ?? "life-event"];
               return (
@@ -98,27 +99,28 @@ export default function MissionGateScreen({ player, onBack, onPassed, onNotYet }
                 </Box>
               );
             })}
-          </Box>
+            </Box>
         )}
 
-        <ActionButton
+          <ActionButton
           disabled={!cleared} onClick={onPassed} startIcon={<CheckRoundedIcon />}
           sx={{ mb: 1.25 }}
         >
-          <Box>
-            {cleared ? "สำเร็จแล้ว" : `ทำสำเร็จแล้ว ${doneCount}/${player.missions.length} ภารกิจ`}
-            <Box component="span" sx={{ display: "block", fontSize: "0.8rem", fontWeight: 600 }}>
-              {cleared ? "(เข้าสู่การทายประตู)" : "ต้องครบก่อนจึงจะทายประตูได้"}
+            <Box>
+              {cleared ? "สำเร็จแล้ว" : `ทำสำเร็จแล้ว ${doneCount}/${player.missions.length} ภารกิจ`}
+              <Box component="span" sx={{ display: "block", fontSize: "0.8rem", fontWeight: 600 }}>
+                {cleared ? "(เข้าสู่การทายประตู)" : "ต้องครบก่อนจึงจะทายประตูได้"}
+              </Box>
             </Box>
-          </Box>
-        </ActionButton>
-        <ActionButton tone="accent" onClick={onNotYet} startIcon={<CloseRoundedIcon />}>
-          <Box>
-            {player.missionGatePassed ? "ยังไม่ทายตอนนี้" : "ยังไม่สำเร็จ"}
-            <Box component="span" sx={{ display: "block", fontSize: "0.8rem", fontWeight: 600 }}>(จบเทิร์น กลับไปเล่นต่อ)</Box>
-          </Box>
-        </ActionButton>
-      </Box>
+          </ActionButton>
+          <ActionButton tone="accent" onClick={onNotYet} startIcon={<CloseRoundedIcon />}>
+            <Box>
+              {player.missionGatePassed ? "ยังไม่ทายตอนนี้" : "ยังไม่สำเร็จ"}
+              <Box component="span" sx={{ display: "block", fontSize: "0.8rem", fontWeight: 600 }}>(จบเทิร์น กลับไปเล่นต่อ)</Box>
+            </Box>
+          </ActionButton>
+        </Box>
+      } />
     </Screen>
   );
 }

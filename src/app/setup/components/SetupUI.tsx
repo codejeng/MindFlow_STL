@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Box, Button, Typography, type SxProps, type Theme } from "@mui/material";
 import { motion } from "framer-motion";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
+import { tabletCenter, tabletScale } from "@/components/common/GameFrame";
 import CSSParticles from "@/components/common/CSSParticles";
 
 export { default as ActionButton } from "@/components/common/ActionButton";
@@ -50,13 +51,14 @@ export function SetupShell({ onBack, children, action }: SetupShellProps) {
       background: `linear-gradient(170deg, ${BG_TOP} 0%, ${BG_BOT} 100%)`,
       position: "relative",
       overflowX: "hidden",
+      display: "flex", flexDirection: "column",
     }}>
       <CSSParticles />
 
       <Box sx={{
         width: "100%", maxWidth: 480, mx: "auto", px: 2.5,
-        pt: 3, pb: action ? 18 : 6,
-        position: "relative", zIndex: 1,
+        pt: 3, pb: action ? 16 : 6,
+        position: "relative", zIndex: 1, flex: 1, display: "flex", flexDirection: "column", ...tabletScale,
       }}>
         <Box sx={{ minHeight: 40, mb: 1.5 }}>
           {onBack && (
@@ -73,7 +75,7 @@ export function SetupShell({ onBack, children, action }: SetupShellProps) {
             </Button>
           )}
         </Box>
-        {children}
+        <Box sx={{ width: "100%", ...tabletCenter }}>{children}</Box>
       </Box>
 
       {action && (
@@ -82,7 +84,7 @@ export function SetupShell({ onBack, children, action }: SetupShellProps) {
           px: 2.5, pt: 4, pb: "max(24px, env(safe-area-inset-bottom))",
           background: "linear-gradient(180deg, transparent 0%, rgba(247,242,234,0.97) 35%, #F6F0E7 100%)",
         }}>
-          <Box sx={{ maxWidth: 480, mx: "auto" }}>{action}</Box>
+          <Box sx={{ maxWidth: 440, mx: "auto", ...tabletScale }}>{action}</Box>
         </Box>
       )}
     </Box>

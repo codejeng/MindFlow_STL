@@ -7,6 +7,7 @@ import PersonRoundedIcon from "@mui/icons-material/PersonRounded";
 import CheckRoundedIcon from "@mui/icons-material/CheckRounded";
 import { CHARACTERS } from "@/context/GameContext";
 import { TRAITS, type TraitId } from "@/data/doors";
+import { Split } from "@/components/common/GameFrame";
 import {
   SetupShell, StepHeader, ActionButton, FieldLabel, ProgressDots, cardSx, fieldSx,
   PRIMARY, ACCENT, HEADING, TEXT, MUTED, FIELD, BORDER,
@@ -59,11 +60,11 @@ export default function RegisterStep({
         <ProgressDots total={total} current={index} />
       </Box>
 
-      {/* ── Card 1: who you are ── */}
-      <Box component={motion.div} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }} sx={{ ...cardSx, mb: 2.5 }}>
-        <FieldLabel>ชื่อเล่น</FieldLabel>
-        <Box sx={{ ...fieldSx, mb: nameTaken ? 0.75 : 2.75, borderColor: nameTaken ? ACCENT : BORDER }}>
-          <InputBase
+      <Split align="start" left={
+        <Box component={motion.div} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }} sx={{ ...cardSx, mb: 2.5 }}>
+          <FieldLabel>ชื่อเล่น</FieldLabel>
+          <Box sx={{ ...fieldSx, mb: nameTaken ? 0.75 : 2.75, borderColor: nameTaken ? ACCENT : BORDER }}>
+            <InputBase
             fullWidth
             autoFocus
             value={draft.name}
@@ -72,16 +73,16 @@ export default function RegisterStep({
             inputProps={{ maxLength: 20, "aria-label": "ชื่อเล่น" }}
             sx={{ fontSize: "1rem", fontWeight: 600, color: HEADING }}
           />
-        </Box>
-        {nameTaken && (
-          <Typography sx={{ color: ACCENT, fontWeight: 600, fontSize: "0.8rem", mb: 2.25, pl: 0.5 }}>
-            มีผู้เล่นใช้ชื่อนี้แล้ว ลองใช้ชื่ออื่นนะ
-          </Typography>
+          </Box>
+          {nameTaken && (
+            <Typography sx={{ color: ACCENT, fontWeight: 600, fontSize: "0.8rem", mb: 2.25, pl: 0.5 }}>
+              มีผู้เล่นใช้ชื่อนี้แล้ว ลองใช้ชื่ออื่นนะ
+            </Typography>
         )}
 
-        <FieldLabel>ตัวละคร</FieldLabel>
-        <Box sx={{ display: "flex", gap: 1 }}>
-          {CHARACTERS.map((c) => {
+          <FieldLabel>ตัวละคร</FieldLabel>
+          <Box sx={{ display: "flex", gap: 1 }}>
+            {CHARACTERS.map((c) => {
             const selected = draft.characterId === c.id;
             const taken = usedCharacterIds.includes(c.id);
             return (
@@ -114,23 +115,23 @@ export default function RegisterStep({
               </ButtonBase>
             );
           })}
+          </Box>
         </Box>
-      </Box>
 
-      {/* ── Card 2: questionnaire ── */}
-      <Box component={motion.div} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }} sx={cardSx}>
-        <Typography sx={{ color: HEADING, fontWeight: 800, fontSize: "1.02rem" }}>
-          แบบสอบถามเกี่ยวกับตัวคุณ
-        </Typography>
-        <Typography sx={{ color: MUTED, fontSize: "0.8rem", mb: 2 }}>
-          (ใช้สร้างประตูประจำตัว)
-        </Typography>
-        <Typography sx={{ color: TEXT, fontWeight: 700, fontSize: "0.88rem", mb: 1.25 }}>
-          ลักษณะที่โดดเด่นของฉัน (เลือกได้หลายข้อ)
-        </Typography>
+      } right={
+        <Box component={motion.div} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }} sx={cardSx}>
+          <Typography sx={{ color: HEADING, fontWeight: 800, fontSize: "1.02rem" }}>
+            แบบสอบถามเกี่ยวกับตัวคุณ
+          </Typography>
+          <Typography sx={{ color: MUTED, fontSize: "0.8rem", mb: 2 }}>
+            (ใช้สร้างประตูประจำตัว)
+          </Typography>
+          <Typography sx={{ color: TEXT, fontWeight: 700, fontSize: "0.88rem", mb: 1.25 }}>
+            ลักษณะที่โดดเด่นของฉัน (เลือกได้หลายข้อ)
+          </Typography>
 
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-          {TRAITS.map((t) => {
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
+            {TRAITS.map((t) => {
             const checked = draft.traits.includes(t.id);
             return (
               <ButtonBase
@@ -161,19 +162,19 @@ export default function RegisterStep({
               </ButtonBase>
             );
           })}
-        </Box>
+          </Box>
 
-        <AnimatePresence>
-          {draft.traits.includes("other") && (
-            <Box
+          <AnimatePresence>
+            {draft.traits.includes("other") && (
+              <Box
               component={motion.div}
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               sx={{ overflow: "hidden" }}
             >
-              <Box sx={{ ...fieldSx, mt: 1.25 }}>
-                <InputBase
+                <Box sx={{ ...fieldSx, mt: 1.25 }}>
+                  <InputBase
                   fullWidth
                   value={draft.otherTrait}
                   onChange={(e) => onChange({ otherTrait: e.target.value })}
@@ -181,11 +182,12 @@ export default function RegisterStep({
                   inputProps={{ maxLength: 40, "aria-label": "ลักษณะอื่น ๆ" }}
                   sx={{ fontSize: "0.95rem", color: HEADING }}
                 />
+                </Box>
               </Box>
-            </Box>
           )}
-        </AnimatePresence>
-      </Box>
+          </AnimatePresence>
+        </Box>
+      } />
     </SetupShell>
   );
 }

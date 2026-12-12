@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback, type ReactNode } from "react";
+import React, { createContext, useContext, useCallback, type ReactNode } from "react";
+import { clearPersistedState, usePersistedState } from "@/hooks/usePersistedState";
 
 // ─── Character Definitions ────────────────────────────────────────────────────
 
@@ -108,6 +109,27 @@ interface GameState {
   gameStartTime:    number | null;
 }
 
+const NEW_GAME: GameState = {
+  room:             null,
+  doors:            [],
+  players:          [],
+  turnOrder:        [],
+  currentTurnIndex: 0,
+  turnNumber:       1,
+  gamePhase:        "setup",
+  channelHistory:   [],
+  hintHistory:      [],
+  abilityHistory:   [],
+  finalPhaseStart:  null,
+  endReason:        null,
+  gameLog:          [],
+  finalCoins:       {},
+  scoreSheets:      [],
+  growthPlans:      {},
+  timeLimit:        60,
+  gameStartTime:    null,
+};
+
 export const isGameMaster = (player: Player): boolean => player.exitedAt !== null;
 
 interface GameContextType extends GameState {
@@ -169,26 +191,7 @@ export function useGame(): GameContextType {
 }
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<GameState>({
-    room:             null,
-    doors:            [],
-    players:          [],
-    turnOrder:        [],
-    currentTurnIndex: 0,
-    turnNumber:       1,
-    gamePhase:        "setup",
-    channelHistory:   [],
-    hintHistory:      [],
-    abilityHistory:   [],
-    finalPhaseStart:  null,
-    endReason:        null,
-    gameLog:          [],
-    finalCoins:       {},
-    scoreSheets:      [],
-    growthPlans:      {},
-    timeLimit:        60,
-    gameStartTime:    null,
-  });
+  const [state, setState] = usePersistedState<GameState>("game", NEW_GAME);
 
   const addPlayer = useCallback((name: string, characterId: string, extras: PlayerExtras = {}) => {
     setState((prev) => {
@@ -208,19 +211,19 @@ export function GameProvider({ children }: { children: ReactNode }) {
       };
       return { ...prev, players: [...prev.players, newPlayer] };
     });
-  }, []);
+  }, [setState]);
 
   const createRoom = useCallback((room: GameRoom) => {
     setState((prev) => ({ ...prev, room }));
-  }, []);
+  }, [setState]);
 
   const setDoors = useCallback((doors: GameDoor[]) => {
     setState((prev) => ({ ...prev, doors }));
-  }, []);
+  }, [setState]);
 
   const removePlayer = useCallback((id: string) => {
     setState((prev) => ({ ...prev, players: prev.players.filter((p) => p.id !== id) }));
-  }, []);
+  }, [setState]);
 
   const updatePlayer = useCallback(
     (id: string, updates: Partial<Pick<Player, "name" | "characterId">>) => {
@@ -228,11 +231,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
         ...prev,
         players: prev.players.map((p) => (p.id === id ? { ...p, ...updates } : p)),
       }));
-    }, []);
+    }, [setState]);
 
   const setTurnOrder = useCallback((order: string[]) => {
     setState((prev) => ({ ...prev, turnOrder: order }));
-  }, []);
+  }, [setState]);
 
   const randomizeTurnOrder = useCallback(() => {
     setState((prev) => {
@@ -243,11 +246,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
       }
       return { ...prev, turnOrder: ids };
     });
-  }, []);
+  }, [setState]);
 
-  const setGamePhase    = useCallback((phase: GamePhase)    => setState((prev) => ({ ...prev, gamePhase: phase })), []);
-  const setTimeLimit    = useCallback((minutes: number)     => setState((prev) => ({ ...prev, timeLimit: minutes })), []);
-  const setGameStartTime = useCallback((time: number)       => setState((prev) => ({ ...prev, gameStartTime: time })), []);
+  const setGamePhase    = useCallback((phase: GamePhase)    => setState((prev) => ({ ...prev, gamePhase: phase })), [setState]);
+  const setTimeLimit    = useCallback((minutes: number)     => setState((prev) => ({ ...prev, timeLimit: minutes })), [setState]);
+  const setGameStartTime = useCallback((time: number)       => setState((prev) => ({ ...prev, gameStartTime: time })), [setState]);
 
   const nextTurn = useCallback(() => {
     setState((prev) => {
@@ -265,7 +268,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           : prev.players,
       };
     });
-  }, []);
+  }, [setState]);
 
   const prevTurn = useCallback(() => {
     setState((prev) => ({
@@ -273,7 +276,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       currentTurnIndex:
         prev.currentTurnIndex === 0 ? prev.turnOrder.length - 1 : prev.currentTurnIndex - 1,
     }));
-  }, []);
+  }, [setState]);
 
   const getCurrentPlayer = useCallback((): Player | null => {
     const id = state.turnOrder[state.currentTurnIndex];
@@ -286,29 +289,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
       endReason: prev.endReason ?? reason,
       abilityHistory: settleAssists(prev.abilityHistory, null, "stayed"),
     }));
-  }, []);
+  }, [setState]);
 
   const recordWrongGuess = useCallback((playerId: string) => {
     setState((prev) => ({ ...prev, gameLog: logged(prev, playerId, { type: "wrong-guess" }) }));
-  }, []);
+  }, [setState]);
 
   const setFinalCoins = useCallback((finalCoins: Record<string, number>) => {
     setState((prev) => ({ ...prev, finalCoins }));
-  }, []);
+  }, [setState]);
 
   const finishGame = useCallback(() => {
     setState((prev) => ({ ...prev, gamePhase: "finished" }));
-  }, []);
+  }, [setState]);
 
-  const resetGame = useCallback(() => {
-    setState({
-      room: null, doors: [],
-      players: [], turnOrder: [], currentTurnIndex: 0, turnNumber: 1,
-      gamePhase: "setup", channelHistory: [], hintHistory: [], abilityHistory: [],
-      finalPhaseStart: null, endReason: null, gameLog: [], finalCoins: {}, scoreSheets: [], growthPlans: {},
-      timeLimit: 60, gameStartTime: null,
-    });
-  }, []);
+  // Also forgets which screen every page was on
+  const resetGame = useCallback(() => clearPersistedState(), []);
 
   // ── Mission System Functions ──────────────────────────────────────────────
 
@@ -319,7 +315,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         p.id === playerId ? { ...p, missions } : p
       ),
     }));
-  }, []);
+  }, [setState]);
 
   const updateMissionProgress = useCallback((playerId: string, missionType: MissionType, delta: number = 1) => {
     setState((prev) => ({
@@ -339,7 +335,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         };
       }),
     }));
-  }, []);
+  }, [setState]);
 
   // Heart Coins are kept on the board, so players tell the app when a goal was paid off
   // or, for coin goals, when they hold enough.
@@ -360,14 +356,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
         }
       ),
     }));
-  }, []);
+  }, [setState]);
 
   const passMissionGate = useCallback((playerId: string) => {
     setState((prev) => ({
       ...prev,
       players: prev.players.map((p) => (p.id === playerId ? { ...p, missionGatePassed: true } : p)),
     }));
-  }, []);
+  }, [setState]);
 
   const exitMaze = useCallback((playerId: string) => {
     const now = Date.now();
@@ -382,11 +378,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
           : p
       ),
     }));
-  }, []);
+  }, [setState]);
 
   const addHint = useCallback((hint: HintRecord) => {
     setState((prev) => ({ ...prev, hintHistory: [...prev.hintHistory, hint] }));
-  }, []);
+  }, [setState]);
 
   const spendAbility = useCallback((playerId: string, ability: AbilityId, targetId: string) => {
     setState((prev) => {
@@ -402,7 +398,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         ),
       };
     });
-  }, []);
+  }, [setState]);
 
   const getPlayerMissions = useCallback((playerId: string): PlayerMission[] => {
     const player = state.players.find((p) => p.id === playerId);
@@ -423,7 +419,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       channelHistory: [...prev.channelHistory, record],
       gameLog: logged(prev, record.playerId, channelEvent(record)),
     }));
-  }, []);
+  }, [setState]);
 
   const saveScoreSheet = useCallback((sheet: ScoreSheet) => {
     setState((prev) => ({
@@ -433,11 +429,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
         sheet,
       ],
     }));
-  }, []);
+  }, [setState]);
 
   const saveGrowthPlan = useCallback((playerId: string, plan: GrowthPlan) => {
     setState((prev) => ({ ...prev, growthPlans: { ...prev.growthPlans, [playerId]: plan } }));
-  }, []);
+  }, [setState]);
 
   return (
     <GameContext.Provider value={{
