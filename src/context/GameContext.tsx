@@ -67,24 +67,11 @@ export interface ChannelPlayRecord {
 import { JohariQuadrant } from "@/data/adaptationGuides";
 import type { DoorThemeId, GameDoor, TraitId } from "@/data/doors";
 import type { HintRecord } from "@/data/hints";
-
-// ─── Game Master ──────────────────────────────────────────────────────────────
-
-export type AbilityId = "path" | "card";
-
-/**
- * Uses a Game Master gets per turn. A turn is the Game Master's own turn in the
- * order: the uses refill when it comes round and can be spent at any moment
- * until then, including while a friend is playing. See `nextTurn`.
- */
-export const ABILITY_USES_PER_TURN = 2;
-
-export interface AbilityRecord {
-  playerId: string;   // the Game Master
-  ability: AbilityId;
-  targetId: string;   // the friend being helped
-  turnNumber: number;
-}
+import type { LogEntry, LogEvent } from "@/data/gameLog";
+import {
+  ABILITY_USES_PER_ROUND, currentFinalRound, isRoundStart, settleAssists,
+  type AbilityId, type AbilityRecord, type EndReason,
+} from "@/data/finalPhase";
 
 export interface GameRoom {
   id: string;
@@ -116,7 +103,7 @@ export interface Player {
   missions: PlayerMission[];     // 3 missions assigned at game start
   missionGatePassed: boolean;    // stays true, so the puzzle opens straight away next time
   exitedAt: number | null;       // when they left the maze; set means Game Master
-  abilityUsesLeft: number;       // Game Master uses left this turn
+  abilityUsesLeft: number;       // Game Master uses left this round
   stats: {
     questionsAnswered: number;
     oceTotal: OCEScore;           // running total of peer-given scores
@@ -152,6 +139,10 @@ interface GameState {
   channelHistory:   ChannelPlayRecord[];  // tracks every channel play
   hintHistory:      HintRecord[];
   abilityHistory:   AbilityRecord[];
+  finalPhaseStart:  number | null;  // turn number of the first exit
+  endReason:        EndReason | null;
+  gameLog:          LogEntry[];     // what happened, oldest first
+  finalCoins:       Record<string, number>;  // counted on the board once the game is over
   oceTotal:         OCEScore;   // aggregate across all players/turns
   timeLimit:        number;     // minutes
   gameStartTime:    number | null;
@@ -175,6 +166,9 @@ interface GameContextType extends GameState {
   prevTurn:          () => void;
   getCurrentPlayer:  () => Player | null;
   recordTurnResult:  (result: QuestionResult) => void;
+  endGame:           (reason: EndReason) => void;
+  recordWrongGuess:  (playerId: string) => void;
+  setFinalCoins:     (coins: Record<string, number>) => void;
   finishGame:        () => void;
   resetGame:         () => void;
   // ── Mission system ──
@@ -202,6 +196,18 @@ function addOCE(a: OCEScore, b: OCEScore): OCEScore {
   };
 }
 
+const logged = (state: GameState, playerId: string, event: LogEvent): LogEntry[] =>
+  [...state.gameLog, { ...event, playerId, turnNumber: state.turnNumber }];
+
+function channelEvent(r: ChannelPlayRecord): LogEvent {
+  switch (r.channel) {
+    case "challenge-moments": return { type: "challenge", success: r.success ?? false };
+    case "pass-the-heart":    return { type: "pass-the-heart", targetId: r.targetPlayerId, code: r.questionCode };
+    case "good-moments":      return { type: "good-moments" };
+    default:                  return { type: "life-event", code: r.questionCode };
+  }
+}
+
 // ─── Context ──────────────────────────────────────────────────────────────────
 
 const GameContext = createContext<GameContextType | null>(null);
@@ -225,6 +231,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
     channelHistory:   [],
     hintHistory:      [],
     abilityHistory:   [],
+    finalPhaseStart:  null,
+    endReason:        null,
+    gameLog:          [],
+    finalCoins:       {},
     oceTotal:         EMPTY_OCE(),
     timeLimit:        60,
     gameStartTime:    null,
@@ -308,15 +318,18 @@ export function GameProvider({ children }: { children: ReactNode }) {
 
   const nextTurn = useCallback(() => {
     setState((prev) => {
-      const nextIndex = (prev.currentTurnIndex + 1) % prev.turnOrder.length;
-      const nextId = prev.turnOrder[nextIndex];
+      const count = prev.turnOrder.length;
+      const turnNumber = prev.turnNumber + 1;
+      const refill = prev.finalPhaseStart !== null && isRoundStart(prev.finalPhaseStart, turnNumber, count);
       return {
         ...prev,
-        currentTurnIndex: nextIndex,
-        turnNumber: prev.turnNumber + 1,
-        players: prev.players.map((p) =>
-          p.id === nextId && isGameMaster(p) ? { ...p, abilityUsesLeft: ABILITY_USES_PER_TURN } : p
-        ),
+        currentTurnIndex: (prev.currentTurnIndex + 1) % count,
+        turnNumber,
+        // Whoever just played is still inside, or their help was settled in exitMaze
+        abilityHistory: settleAssists(prev.abilityHistory, prev.turnOrder[prev.currentTurnIndex], "stayed"),
+        players: refill
+          ? prev.players.map((p) => (isGameMaster(p) ? { ...p, abilityUsesLeft: ABILITY_USES_PER_ROUND } : p))
+          : prev.players,
       };
     });
   }, []);
@@ -357,6 +370,22 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const endGame = useCallback((reason: EndReason) => {
+    setState((prev) => ({
+      ...prev,
+      endReason: prev.endReason ?? reason,
+      abilityHistory: settleAssists(prev.abilityHistory, null, "stayed"),
+    }));
+  }, []);
+
+  const recordWrongGuess = useCallback((playerId: string) => {
+    setState((prev) => ({ ...prev, gameLog: logged(prev, playerId, { type: "wrong-guess" }) }));
+  }, []);
+
+  const setFinalCoins = useCallback((finalCoins: Record<string, number>) => {
+    setState((prev) => ({ ...prev, finalCoins }));
+  }, []);
+
   const finishGame = useCallback(() => {
     setState((prev) => ({ ...prev, gamePhase: "finished" }));
   }, []);
@@ -366,6 +395,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       room: null, doors: [],
       players: [], turnOrder: [], currentTurnIndex: 0, turnNumber: 1,
       gamePhase: "setup", questionHistory: [], channelHistory: [], hintHistory: [], abilityHistory: [],
+      finalPhaseStart: null, endReason: null, gameLog: [], finalCoins: {},
       oceTotal: EMPTY_OCE(),
       timeLimit: 60, gameStartTime: null,
     });
@@ -434,9 +464,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const now = Date.now();
     setState((prev) => ({
       ...prev,
+      finalPhaseStart: prev.finalPhaseStart ?? prev.turnNumber,
+      gameLog: logged(prev, playerId, { type: "exit" }),
+      abilityHistory: settleAssists(prev.abilityHistory, playerId, "helped"),
       players: prev.players.map((p) =>
         p.id === playerId && !isGameMaster(p)
-          ? { ...p, exitedAt: now, abilityUsesLeft: ABILITY_USES_PER_TURN }
+          ? { ...p, exitedAt: now, abilityUsesLeft: ABILITY_USES_PER_ROUND }
           : p
       ),
     }));
@@ -449,10 +482,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const spendAbility = useCallback((playerId: string, ability: AbilityId, targetId: string) => {
     setState((prev) => {
       const master = prev.players.find((p) => p.id === playerId);
-      if (!master || !isGameMaster(master) || master.abilityUsesLeft <= 0) return prev;
+      if (!master || !isGameMaster(master) || master.abilityUsesLeft <= 0 || prev.finalPhaseStart === null) return prev;
+      const round = currentFinalRound(prev.finalPhaseStart, prev.turnNumber, prev.turnOrder.length);
       return {
         ...prev,
-        abilityHistory: [...prev.abilityHistory, { playerId, ability, targetId, turnNumber: prev.turnNumber }],
+        abilityHistory: [...prev.abilityHistory, { playerId, ability, targetId, round, outcome: "pending", points: 0 }],
+        gameLog: logged(prev, playerId, { type: "ability", ability, targetId }),
         players: prev.players.map((p) =>
           p.id === playerId ? { ...p, abilityUsesLeft: p.abilityUsesLeft - 1 } : p
         ),
@@ -477,6 +512,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({
       ...prev,
       channelHistory: [...prev.channelHistory, record],
+      gameLog: logged(prev, record.playerId, channelEvent(record)),
     }));
   }, []);
 
@@ -497,7 +533,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setTurnOrder, randomizeTurnOrder,
       setGamePhase, setTimeLimit, setGameStartTime,
       usePassToken, nextTurn, prevTurn, getCurrentPlayer,
-      recordTurnResult, finishGame, resetGame,
+      recordTurnResult, endGame, recordWrongGuess, setFinalCoins, finishGame, resetGame,
       assignMissions,
       updateMissionProgress,
       completeMissionGoals,

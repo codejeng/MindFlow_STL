@@ -119,3 +119,9 @@ export function getAllQuestionCodes(): string[] {
 export function getQuestionsByChannel(channel: QuestionChannel): Question[] {
   return questions.filter((q) => q.channel === channel);
 }
+
+/** True once every Life Event card in the box has been answered. */
+export function lifeEventCardsUsedUp(answeredCodes: string[]): boolean {
+  const used = new Set(answeredCodes);
+  return getQuestionsByChannel("life-event").every((q) => used.has(q.code));
+}

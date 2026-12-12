@@ -31,20 +31,21 @@ function Canvas({ children, anchor = "xMidYMid" }: { children: ReactNode; anchor
   );
 }
 
-interface ArchProps { cx: number; base: number; r: number; spring: number; thickness: number }
+interface ArchProps { cx: number; base: number; r: number; spring: number; thickness: number; colors?: [body: string, edge: string, shine: string] }
 
-const archPath = ({ cx, base, r, spring }: Omit<ArchProps, "thickness">) =>
+const archPath = ({ cx, base, r, spring }: Omit<ArchProps, "thickness" | "colors">) =>
   `M${cx - r} ${base} V${spring} A${r} ${r} 0 0 1 ${cx + r} ${spring} V${base}`;
 
 /** Golden brick arch. `spring` is the y where the curve starts. */
-function Arch({ thickness, ...shape }: ArchProps) {
+function Arch({ thickness, colors = [GOLD, GOLD_DARK, "#FFE9A8"], ...shape }: ArchProps) {
+  const [body, edge, shine] = colors;
   const d = archPath(shape);
   return (
     <g fill="none">
-      <path d={d} stroke={GOLD_DARK} strokeWidth={thickness + 4} />
-      <path d={d} stroke={GOLD} strokeWidth={thickness} />
-      <path d={d} stroke={GOLD_DARK} strokeWidth={thickness} strokeDasharray={`2 ${thickness * 1.15}`} opacity="0.7" />
-      <path d={d} stroke="#FFE9A8" strokeWidth={2.5} opacity="0.9" transform={`translate(0 ${-thickness * 0.22})`} />
+      <path d={d} stroke={edge} strokeWidth={thickness + 4} />
+      <path d={d} stroke={body} strokeWidth={thickness} />
+      <path d={d} stroke={edge} strokeWidth={thickness} strokeDasharray={`2 ${thickness * 1.15}`} opacity="0.7" />
+      <path d={d} stroke={shine} strokeWidth={2.5} opacity="0.9" transform={`translate(0 ${-thickness * 0.22})`} />
     </g>
   );
 }
@@ -351,5 +352,78 @@ export function FriendsArt({ characterIds }: { characterIds: string[] }) {
         ))}
       </Box>
     </Box>
+  );
+}
+
+// ─── Final Phase: the castle at the end of the maze ──────────────────────────
+
+function Tower({ x, y, w, h, roof }: { x: number; y: number; w: number; h: number; roof: string }) {
+  return (
+    <g>
+      <rect x={x - w / 2} y={y} width={w} height={h} fill="#FBE3CF" stroke="#E2B79A" strokeWidth="1.5" />
+      <path d={`M${x - w / 2 - 4} ${y} L${x} ${y - w * 1.25} L${x + w / 2 + 4} ${y} Z`} fill={roof} stroke={PINK_DARK} strokeWidth="1.5" strokeLinejoin="round" />
+      <path d={`M${x - 3.5} ${y + 22} V${y + 14} A3.5 3.5 0 0 1 ${x + 3.5} ${y + 14} V${y + 22} Z`} fill="#A9795E" />
+      <path d={`M${x} ${y - w * 1.25} v-11 l10 3.5 l-10 3.5`} fill={GOLD} stroke={GOLD_DARK} strokeWidth="1.2" strokeLinejoin="round" />
+    </g>
+  );
+}
+
+export function CastleArt() {
+  return (
+    <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMax meet" aria-hidden style={{ width: "100%", height: "100%", display: "block", overflow: "visible" }}>
+      <defs>
+        <radialGradient id="story-castle-glow"><stop offset="0" stopColor="#FFF1BF" /><stop offset="1" stopColor="#FFF1BF" stopOpacity="0" /></radialGradient>
+      </defs>
+      <motion.circle cx="160" cy="84" r="98" fill="url(#story-castle-glow)" animate={{ opacity: [0.6, 1, 0.6] }} transition={loop(3.6)} />
+      <Cloud x={52} y={62} scale={0.8} color="#FFFFFFEE" />
+      <Cloud x={272} y={50} scale={0.75} color="#FFFFFFEE" />
+      <path d="M0 180 C 6 136 92 106 160 106 S 314 136 320 180 Z" fill="#A9DBA4" />
+
+      <Tower x={122} y={66} w={22} h={46} roof={PINK} />
+      <Tower x={198} y={66} w={22} h={46} roof={PINK} />
+      <Tower x={160} y={44} w={28} h={66} roof="#F08F8B" />
+      <rect x="126" y="82" width="68" height="32" fill="#FDEBDC" stroke="#E2B79A" strokeWidth="1.5" />
+      <path d="M126 82 v-6 h9 v6 h9 v-6 h9 v6 h14 v-6 h9 v6 h9 v-6 h9 v6" fill="#FDEBDC" stroke="#E2B79A" strokeWidth="1.5" strokeLinejoin="round" />
+      <path d="M150 114 V101 A10 10 0 0 1 170 101 V114 Z" fill={TEAL} stroke={GOLD_DARK} strokeWidth="2.5" />
+
+      <path d="M152 113 C 148 126 206 128 188 142 C 168 156 102 152 112 180 H 164 C 152 162 224 160 226 140 C 228 122 170 124 169 113 Z" fill={CREAM} stroke="#7FBF8C" strokeWidth="2" />
+      <Bush x={62} y={154} scale={1} />
+      <Bush x={92} y={134} scale={0.65} color="#7CC596" />
+      <Bush x={252} y={140} scale={0.8} color="#7CC596" />
+      <Bush x={278} y={166} scale={1.1} />
+      <Bush x={34} y={174} scale={0.9} color="#7CC596" />
+      <Star x={84} y={30} delay={0.3} />
+      <Star x={238} y={24} scale={0.8} delay={1} />
+    </svg>
+  );
+}
+
+// ─── Incomplete ending: gates still waiting ahead ────────────────────────────
+
+export function JourneyArt() {
+  const lilac: [string, string, string] = ["#CFC3EA", "#A798CE", "#EDE6FA"];
+  const gate = { cx: 160, base: 160, r: 42, spring: 84 };
+  return (
+    <svg viewBox="0 0 320 190" preserveAspectRatio="xMidYMax meet" aria-hidden style={{ width: "100%", height: "100%", display: "block", overflow: "visible" }}>
+      <defs>
+        <radialGradient id="story-journey-glow"><stop offset="0" stopColor="#FFF4C8" /><stop offset="1" stopColor="#FFF4C8" stopOpacity="0" /></radialGradient>
+      </defs>
+      <Cloud x={50} y={60} scale={0.8} color="#FFFFFFEE" />
+      <Cloud x={274} y={48} scale={0.75} color="#FFFFFFEE" />
+      <path d="M0 190 C 10 150 90 134 160 134 S 310 150 320 190 Z" fill="#CBE6C4" />
+      <Arch cx={40} base={168} r={17} spring={136} thickness={8} colors={lilac} />
+      <Arch cx={280} base={168} r={17} spring={136} thickness={8} colors={lilac} />
+      <Arch cx={88} base={160} r={23} spring={118} thickness={10} colors={lilac} />
+      <Arch cx={232} base={160} r={23} spring={118} thickness={10} colors={lilac} />
+      <motion.circle cx="160" cy="110" r="70" fill="url(#story-journey-glow)" animate={{ opacity: [0.5, 1, 0.5] }} transition={loop(3.2)} />
+      <path d={`${archPath(gate)} Z`} fill="#FFF6D8" />
+      <Arch {...gate} thickness={14} colors={["#F9CDBB", "#E4A791", "#FFE9DF"]} />
+      <path d="M134 161 C 120 176 100 180 92 190 H 228 C 220 180 200 176 186 161 Z" fill={CREAM} />
+      <Bush x={66} y={178} scale={0.8} color="#9FD0A8" />
+      <Bush x={254} y={178} scale={0.8} color="#9FD0A8" />
+      <Star x={160} y={106} scale={1.3} />
+      <Star x={104} y={44} delay={0.6} />
+      <Star x={220} y={34} scale={0.8} delay={1.2} />
+    </svg>
   );
 }

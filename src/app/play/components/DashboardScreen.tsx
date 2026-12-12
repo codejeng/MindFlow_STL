@@ -1,41 +1,57 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { Box, ButtonBase, Typography } from "@mui/material";
 import CasinoRoundedIcon from "@mui/icons-material/CasinoRounded";
+import HourglassTopRoundedIcon from "@mui/icons-material/HourglassTopRounded";
+import ReceiptLongRoundedIcon from "@mui/icons-material/ReceiptLongRounded";
+import StarRoundedIcon from "@mui/icons-material/StarRounded";
+import TaskAltRoundedIcon from "@mui/icons-material/TaskAltRounded";
 import ActionButton from "@/components/common/ActionButton";
-import { GateArt } from "@/components/common/StoryArt";
-import { isGameMaster, type Player } from "@/context/GameContext";
+import { CastleArt, GateArt } from "@/components/common/StoryArt";
+import { isGameMaster, useGame, type Player } from "@/context/GameContext";
+import { supportPoints } from "@/data/finalPhase";
 import { Screen, PlayerAvatar, CrownIcon, cardSx, PRIMARY, ACCENT, GOLD_TEXT, HEADING, TEXT, MUTED } from "./PlayUI";
 
 interface DashboardScreenProps {
   players: Player[];          // in turn order
   currentPlayer: Player;
+  roundsLeft: number | null;  // null until the first player leaves the maze
   onPlay: () => void;         // pick the space they landed on
   onMissionGate: () => void;
   onOpenMaster: (playerId: string) => void;
+  onScores: () => void;
+  onHistory: () => void;
 }
 
-export default function DashboardScreen({ players, currentPlayer, onPlay, onMissionGate, onOpenMaster }: DashboardScreenProps) {
-  const outCount = players.filter(isGameMaster).length;
+export default function DashboardScreen(props: DashboardScreenProps) {
+  const { players, currentPlayer, roundsLeft, onPlay, onMissionGate, onOpenMaster, onScores, onHistory } = props;
+  const { abilityHistory } = useGame();
+  const masters = players.filter(isGameMaster);
+  const isFinal = roundsLeft !== null;
   const currentIsMaster = isGameMaster(currentPlayer);
+  // Open on whoever is playing, or else someone who can still act this round
+  const defaultMaster = currentIsMaster ? currentPlayer : masters.find((m) => m.abilityUsesLeft > 0) ?? masters[0];
 
   return (
     <Screen>
-      <Box sx={{ textAlign: "center" }}>
-        <Image src="/images/logo.png" alt="Mindflow" width={120} height={120} priority style={{ objectFit: "contain", margin: "-34px 0 -30px" }} />
-        <Typography component="h1" sx={{ color: HEADING, fontWeight: 900, fontSize: "1.4rem", lineHeight: 1.3 }}>
-          การเดินทางในเขาวงกต
-        </Typography>
-        <Box sx={{ height: 150, mt: 0.5 }}><GateArt /></Box>
-      </Box>
+      {isFinal ? <FinalHeader roundsLeft={roundsLeft} /> : (
+        <Box sx={{ textAlign: "center" }}>
+          <Image src="/images/logo.png" alt="Mindflow" width={120} height={120} priority style={{ objectFit: "contain", margin: "-34px 0 -30px" }} />
+          <Typography component="h1" sx={{ color: HEADING, fontWeight: 900, fontSize: "1.4rem", lineHeight: 1.3 }}>
+            การเดินทางในเขาวงกต
+          </Typography>
+          <Box sx={{ height: 150, mt: 0.5 }}><GateArt /></Box>
+        </Box>
+      )}
 
       {/* Game status */}
       <Box sx={{ ...cardSx, position: "relative", p: 2, mt: 1 }}>
         <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1, px: 0.5 }}>
-          <Typography component="h2" sx={{ color: HEADING, fontWeight: 800, fontSize: "1rem" }}>สถานะเกม</Typography>
+          <Typography component="h2" sx={{ color: HEADING, fontWeight: 800, fontSize: "1rem" }}>สถานะผู้เล่น</Typography>
           <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.82rem" }}>
-            ในเขาวงกต {players.length - outCount} คน · ออกแล้ว {outCount} คน
+            ในเขาวงกต {players.length - masters.length} คน · ออกแล้ว {masters.length} คน
           </Typography>
         </Box>
 
@@ -57,6 +73,11 @@ export default function DashboardScreen({ players, currentPlayer, onPlay, onMiss
                   <Typography noWrap sx={{ color: HEADING, fontWeight: 800, fontSize: "0.98rem", lineHeight: 1.3 }}>{p.name}</Typography>
                   {isCurrent && <Typography sx={{ color: PRIMARY, fontWeight: 700, fontSize: "0.75rem", lineHeight: 1.3 }}>ตาของคนนี้</Typography>}
                 </Box>
+                {isGameMaster(p) && (
+                  <Typography aria-label={`คะแนนช่วยเหลือ ${supportPoints(abilityHistory, p.id)}`} sx={{ display: "flex", alignItems: "center", gap: 0.25, color: GOLD_TEXT, fontWeight: 800, fontSize: "0.92rem" }}>
+                    <StarRoundedIcon sx={{ color: "#E8B12F", fontSize: "1.2rem" }} />{supportPoints(abilityHistory, p.id)}
+                  </Typography>
+                )}
                 {isGameMaster(p) ? (
                   <ButtonBase
                     onClick={() => onOpenMaster(p.id)}
@@ -77,27 +98,70 @@ export default function DashboardScreen({ players, currentPlayer, onPlay, onMiss
             );
           })}
         </Box>
-
-        {outCount > 0 && (
-          <Typography sx={{
-            mt: 1.25, px: 1.5, py: 1, borderRadius: "16px", textAlign: "center",
-            color: ACCENT, backgroundColor: `${ACCENT}12`, fontWeight: 700, fontSize: "0.85rem", lineHeight: 1.5,
-          }}>
-            ช่วยพาเพื่อนที่เหลือออกจากเขาวงกต
-          </Typography>
-        )}
       </Box>
 
       <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, mt: 2 }}>
         <ActionButton onClick={onPlay} startIcon={<CasinoRoundedIcon />}>เลือกช่องที่ตก</ActionButton>
-        {currentIsMaster ? (
-          <ActionButton tone="gold" onClick={() => onOpenMaster(currentPlayer.id)} startIcon={<CrownIcon />}>
-            ใช้ความสามารถ Game Master
-          </ActionButton>
+        {isFinal ? (
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" }, gap: 1 }}>
+            <Tile icon={<CrownIcon />} label="ใช้ความสามารถ" note="Game Master" bg="#FBDDDA" color="#B4534F"
+              onClick={() => defaultMaster && onOpenMaster(defaultMaster.id)} />
+            <Tile icon={<TaskAltRoundedIcon />} label="Mission Gate" note={currentIsMaster ? "ออกแล้ว" : "ไขปริศนาประตู"} bg="#D8EEF3" color="#2F7F95"
+              onClick={onMissionGate} disabled={currentIsMaster} />
+            <Tile icon={<StarRoundedIcon />} label="ดูคะแนน" note="สะสม" bg="#FDF0C4" color="#B9801B" onClick={onScores} />
+            <Tile icon={<ReceiptLongRoundedIcon />} label="ประวัติการเล่น" note="ล่าสุด" bg="#E9E0F6" color="#7457A8" onClick={onHistory} />
+          </Box>
         ) : (
           <ActionButton tone="gold" onClick={onMissionGate}>เข้าสู่ Mission Gate</ActionButton>
         )}
       </Box>
     </Screen>
+  );
+}
+
+// ─── Final Phase pieces ──────────────────────────────────────────────────────
+
+function FinalHeader({ roundsLeft }: { roundsLeft: number }) {
+  return (
+    <Box>
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+        <Box sx={{ flex: 1 }}>
+          <Typography component="h1" sx={{ color: HEADING, fontWeight: 900, fontSize: "1.55rem", lineHeight: 1.2 }}>Final Phase</Typography>
+          <Typography sx={{ color: ACCENT, fontWeight: 800, fontSize: "1rem" }}>Escape Together</Typography>
+        </Box>
+        <Box sx={{
+          display: "flex", alignItems: "center", gap: 1, pl: 1.25, pr: 1.75, py: 0.75, borderRadius: "18px",
+          backgroundColor: "#FFF8E4", border: "1.5px solid #F0D6A0",
+        }}>
+          <HourglassTopRoundedIcon sx={{ color: "#C98F1E", fontSize: "1.8rem" }} />
+          <Box>
+            <Typography sx={{ color: GOLD_TEXT, fontWeight: 700, fontSize: "0.75rem", lineHeight: 1.4 }}>รอบที่เหลือ</Typography>
+            <Typography sx={{ color: HEADING, fontWeight: 900, fontSize: "1.15rem", lineHeight: 1.2 }}>{roundsLeft} รอบ</Typography>
+          </Box>
+        </Box>
+      </Box>
+      <Box sx={{ height: 150, mt: 1 }}><CastleArt /></Box>
+      <Typography sx={{ color: HEADING, fontWeight: 800, fontSize: "1rem", textAlign: "center", mt: 1 }}>
+        ช่วยกันพาทุกคนออกจากเขาวงกต!
+      </Typography>
+    </Box>
+  );
+}
+
+interface TileProps { icon: ReactNode; label: string; note: string; bg: string; color: string; onClick: () => void; disabled?: boolean }
+
+function Tile({ icon, label, note, bg, color, onClick, disabled }: TileProps) {
+  return (
+    <ButtonBase
+      onClick={onClick} disabled={disabled}
+      sx={{
+        flexDirection: "column", justifyContent: "flex-start", px: 0.5, py: 1.25, borderRadius: "20px", minWidth: 0,
+        backgroundColor: disabled ? "#EBE3D5" : bg, boxShadow: disabled ? "none" : "0 4px 16px rgba(100,70,30,0.1)",
+      }}
+    >
+      <Box sx={{ color: disabled ? MUTED : color, lineHeight: 0, "& svg": { fontSize: 32 } }}>{icon}</Box>
+      <Typography sx={{ color: disabled ? TEXT : HEADING, fontWeight: 800, fontSize: "0.84rem", lineHeight: 1.4, mt: 0.5 }}>{label}</Typography>
+      <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.72rem", lineHeight: 1.4 }}>{note}</Typography>
+    </ButtonBase>
   );
 }

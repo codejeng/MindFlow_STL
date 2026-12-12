@@ -4,16 +4,24 @@ import { useState, useCallback } from "react";
 import { Box, Typography, Button, Container, Chip, Dialog, DialogTitle, DialogContent, DialogActions } from "@mui/material";
 import { AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { useGame, isGameMaster, CHARACTERS, EMPTY_OCE, type OCEScore, type MissionType } from "@/context/GameContext";
-import { getQuestionByCode } from "@/data/questions";
+import { useGame, isGameMaster, CHARACTERS, EMPTY_OCE, type Player, type OCEScore, type MissionType } from "@/context/GameContext";
+import { getQuestionByCode, lifeEventCardsUsedUp } from "@/data/questions";
 import type { LifeEventPrefix, Question } from "@/data/questions";
 import { isGuessCorrect, type DoorGuess } from "@/data/doors";
+import { finalRoundsLeft, finalTurnsLeft, pendingHelpers, type EndReason } from "@/data/finalPhase";
 import PageTransition from "@/components/common/PageTransition";
 import CSSParticles from "@/components/common/CSSParticles";
 import DashboardScreen from "./components/DashboardScreen";
 import MissionGateScreen from "./components/MissionGateScreen";
 import DoorPuzzleScreen from "./components/DoorPuzzleScreen";
 import PuzzleResultScreen from "./components/PuzzleResultScreen";
+import FinalPhaseIntroScreen from "./components/FinalPhaseIntroScreen";
+import AssistResultScreen, { type AssistResult } from "./components/AssistResultScreen";
+import ScoresScreen from "./components/ScoresScreen";
+import HistoryScreen from "./components/HistoryScreen";
+import EndingScreen from "./components/EndingScreen";
+import CoinCountScreen from "./components/CoinCountScreen";
+import ResultScreen from "./components/ResultScreen";
 import GameMasterScreen from "./components/GameMasterScreen";
 import TurnStartScreen from "./components/TurnStartScreen";
 import LobbyScreen from "./components/LobbyScreen";
@@ -35,7 +43,9 @@ type PlayState =
   | "dashboard" | "turn" | "lobby" | "scenario" | "opinion" | "reflection" | "waiting" | "score" | "saved"
   | "pass_the_heart_action" | "mission_update" | "pass_the_heart_target"
   | "good_moment_action" | "challenge_moment_action"
-  | "mission_gate" | "door_puzzle" | "puzzle_result" | "game_master"
+  | "mission_gate" | "door_puzzle" | "puzzle_result"
+  | "final_phase_intro" | "game_master" | "assist_result" | "scores" | "history"
+  | "ending" | "coin_count" | "result"
   | "final_reflection";
 
 const BG = "#FDF6EE";
@@ -57,6 +67,7 @@ export default function PlayPage() {
     updateMissionProgress,
     recordChannelPlay,
     doors, passMissionGate, exitMaze,
+    turnNumber, finalPhaseStart, abilityHistory, questionHistory, endGame, recordWrongGuess,
   } = useGame();
 
   const [playState, setPlayState]         = useState<PlayState>("dashboard");
@@ -74,13 +85,18 @@ export default function PlayPage() {
 
   const [puzzleCorrect, setPuzzleCorrect] = useState(false);
   const [masterId, setMasterId] = useState<string | null>(null);
+  const [assist, setAssist] = useState<AssistResult | null>(null);
+  // Screens still to show before the next turn, e.g. announcement then dashboard
+  const [upNext, setUpNext] = useState<PlayState[]>([]);
 
   const currentPlayer = getCurrentPlayer();
   const orderedPlayers = turnOrder
     .map((id) => players.find((p) => p.id === id))
     .filter((p) => p !== undefined);
   const everyoneOut = players.every(isGameMaster);
-  const master = players.find((p) => p.id === masterId);
+  const isOver = ["ending", "coin_count", "result", "final_reflection"].includes(playState);
+  const turnsLeft = finalPhaseStart === null ? null : finalTurnsLeft(finalPhaseStart, turnNumber, players.length);
+  const roundsLeft = finalPhaseStart === null ? null : finalRoundsLeft(finalPhaseStart, turnNumber, players.length);
   const char = CHARACTERS.find((c) => c.id === currentPlayer?.characterId);
 
   // Player selected a channel
@@ -133,6 +149,7 @@ export default function PlayPage() {
       channel: effectiveChannel,
       turnIndex: currentTurnIndex,
       questionCode: currentQuestion?.code,
+      targetPlayerId: targetUpdatePlayerId ?? undefined,
     });
 
     // Update mission progress for ACTIVE player based on effective channel
@@ -235,12 +252,42 @@ export default function PlayPage() {
     setPlayState("mission_update");
   }, []);
 
-  // Every finished turn lands back on the dashboard with the next player up
-  const endTurn = useCallback(() => {
+  // ── Between turns ──────────────────────────────────────────────────────────
+
+  const showInOrder = (screens: PlayState[]) => {
+    setPlayState(screens[0]);
+    setUpNext(screens.slice(1));
+  };
+  const showNext = () => showInOrder(upNext.length > 0 ? upNext : ["dashboard"]);
+
+  /** Moves to the next player, or to the ending once a closing condition is met. */
+  const passTurn = (before: PlayState[]) => {
+    const lastFinalTurn = finalPhaseStart !== null && turnNumber > finalPhaseStart && turnsLeft !== null && turnsLeft <= 1;
+    const reason: EndReason | null = everyoneOut ? "everyone-out"
+      : lastFinalTurn ? "rounds"
+      : lifeEventCardsUsedUp(questionHistory.map((q) => q.questionCode)) ? "cards"
+      : null;
     setSelectedChannel(null);
-    setPlayState("dashboard");
-    nextTurn();
-  }, [nextTurn]);
+    if (reason) endGame(reason);
+    else nextTurn();
+    showInOrder([...before, reason ? "ending" : "dashboard"]);
+  };
+
+  const describeAssist = (kind: AssistResult["kind"], target: Player): AssistResult => {
+    const ids = pendingHelpers(abilityHistory, target.id);
+    return { kind, target, helpers: players.filter((p) => ids.includes(p.id)) };
+  };
+
+  /** Ends a turn in which the player did not leave the maze. */
+  const endTurn = () => {
+    const helped = currentPlayer && !isGameMaster(currentPlayer) ? describeAssist("stayed", currentPlayer) : null;
+    if (helped && helped.helpers.length > 0) {
+      setAssist(helped);
+      passTurn(["assist_result"]);
+    } else {
+      passTurn([]);
+    }
+  };
 
   const handleGateCleared = useCallback(() => {
     if (!currentPlayer) return;
@@ -248,26 +295,25 @@ export default function PlayPage() {
     setPlayState("door_puzzle");
   }, [currentPlayer, passMissionGate]);
 
-  const handleGuess = useCallback((guess: DoorGuess) => {
+  const handleGuess = (guess: DoorGuess) => {
     if (!currentPlayer) return;
     const correct = isGuessCorrect(doors, guess);
-    if (correct) exitMaze(currentPlayer.id);
+    if (correct) {
+      // Read the open help first: leaving the maze settles it
+      const result = describeAssist("helped", currentPlayer);
+      setAssist(finalPhaseStart === null ? null : result.helpers.length > 0 ? result : { ...result, kind: "alone" });
+      exitMaze(currentPlayer.id);
+    } else {
+      recordWrongGuess(currentPlayer.id);
+    }
     setPuzzleCorrect(correct);
     setPlayState("puzzle_result");
-  }, [currentPlayer, doors, exitMaze]);
+  };
 
-  const handleResultNext = useCallback(() => {
-    if (puzzleCorrect && everyoneOut) {
-      setFinalReflectIndex(0);
-      setPlayState("final_reflection");
-      return;
-    }
-    endTurn();
-    if (puzzleCorrect && currentPlayer) {
-      setMasterId(currentPlayer.id);
-      setPlayState("game_master");
-    }
-  }, [puzzleCorrect, everyoneOut, currentPlayer, endTurn]);
+  const handleResultNext = () => {
+    if (!puzzleCorrect) endTurn();
+    else passTurn([assist ? "assist_result" : "final_phase_intro"]);
+  };
 
   const openMaster = useCallback((playerId: string) => {
     setMasterId(playerId);
@@ -278,11 +324,11 @@ export default function PlayPage() {
     setOceScore((prev) => ({ ...prev, [key]: Math.max(0, Math.min(6, prev[key] + delta)) }));
   }, []);
 
-  const handleEndGame = useCallback(() => {
+  const handleEndGame = (reason: EndReason) => {
     setConfirmFinish(false);
-    setFinalReflectIndex(0);
-    setPlayState("final_reflection");
-  }, []);
+    endGame(reason);
+    showInOrder(["ending"]);
+  };
 
   const handleFinalFinish = useCallback(() => {
     finishGame();
@@ -322,19 +368,23 @@ export default function PlayPage() {
         <Container maxWidth="sm" sx={{ py: 3, position: "relative", zIndex: 1 }}>
 
           {/* Top Bar */}
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
-            <Chip
-              label={`เทิร์น ${currentTurnIndex + 1} / ${turnOrder.length}`}
-              sx={{ backgroundColor: PRIMARY, color: "white", fontWeight: 600 }}
-            />
-            <Button
-              variant="outlined" color="error" size="small"
-              startIcon={<StopCircleRoundedIcon />}
-              onClick={() => setConfirmFinish(true)}
-              sx={{ borderRadius: 2 }}
-            >
-              จบเกม
-            </Button>
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: isOver ? 0 : 3 }}>
+            {!isOver && (
+              <Chip
+                label={`เทิร์น ${currentTurnIndex + 1} / ${turnOrder.length}`}
+                sx={{ backgroundColor: PRIMARY, color: "white", fontWeight: 600 }}
+              />
+            )}
+            {!isOver && (
+              <Button
+                variant="outlined" color="error" size="small"
+                startIcon={<StopCircleRoundedIcon />}
+                onClick={() => setConfirmFinish(true)}
+                sx={{ borderRadius: 2 }}
+              >
+                จบเกม
+              </Button>
+            )}
           </Box>
 
           {/* Screens */}
@@ -347,6 +397,9 @@ export default function PlayPage() {
                 onPlay={() => setPlayState("turn")}
                 onMissionGate={() => handleSelectChannel("mission-gate")}
                 onOpenMaster={openMaster}
+                roundsLeft={roundsLeft}
+                onScores={() => setPlayState("scores")}
+                onHistory={() => setPlayState("history")}
               />
             )}
             {playState === "turn" && (
@@ -511,16 +564,48 @@ export default function PlayPage() {
                 key="puzzle_result"
                 player={currentPlayer}
                 correct={puzzleCorrect}
-                everyoneOut={everyoneOut}
                 onNext={handleResultNext}
               />
             )}
-            {playState === "game_master" && master && (
+            {playState === "final_phase_intro" && (
+              <FinalPhaseIntroScreen key="final_phase_intro" onNext={showNext} />
+            )}
+            {playState === "assist_result" && assist && (
+              <AssistResultScreen key="assist_result" result={assist} onNext={showNext} />
+            )}
+            {playState === "game_master" && masterId && turnsLeft !== null && (
               <GameMasterScreen
                 key="game_master"
-                master={master}
+                masterId={masterId}
                 players={orderedPlayers}
+                currentIndex={currentTurnIndex}
+                turnsLeft={turnsLeft}
+                onSelectMaster={setMasterId}
                 onDone={() => setPlayState("dashboard")}
+              />
+            )}
+            {playState === "scores" && (
+              <ScoresScreen key="scores" players={orderedPlayers} onBack={() => setPlayState("dashboard")} />
+            )}
+            {playState === "history" && (
+              <HistoryScreen key="history" players={orderedPlayers} onBack={() => setPlayState("dashboard")} />
+            )}
+            {playState === "ending" && (
+              <EndingScreen
+                key="ending"
+                // Coins only matter when there is a winner to announce
+                onNext={() => setPlayState(everyoneOut ? "coin_count" : "result")}
+              />
+            )}
+            {playState === "coin_count" && (
+              <CoinCountScreen key="coin_count" players={orderedPlayers} onDone={() => setPlayState("result")} />
+            )}
+            {playState === "result" && (
+              <ResultScreen
+                key="result"
+                players={orderedPlayers}
+                onEditCoins={() => setPlayState("coin_count")}
+                onNext={() => { setFinalReflectIndex(0); setPlayState("final_reflection"); }}
               />
             )}
             {playState === "final_reflection" && players[finalReflectIndex] && (
@@ -532,7 +617,7 @@ export default function PlayPage() {
                   if (finalReflectIndex > 0) {
                     setFinalReflectIndex((prev) => prev - 1);
                   } else {
-                    setPlayState(everyoneOut ? "puzzle_result" : "dashboard");
+                    setPlayState("result");
                   }
                 }}
                 onDone={() => {
@@ -556,16 +641,18 @@ export default function PlayPage() {
         </DialogTitle>
         <DialogContent>
           <Typography>
-            จบเกมตอนนี้แล้วไปที่คำถามสุดท้ายและหน้าสรุปผล
+            กด “การ์ดหมดแล้ว” เมื่อการ์ด Life Event บนกระดานหมด หรือ “หยุดเล่น” ถ้าอยากจบก่อนกำหนด
           </Typography>
         </DialogContent>
         <DialogActions sx={{ p: 2, gap: 1 }}>
           <Button onClick={() => setConfirmFinish(false)} sx={{ color: "#7A6248" }}>
             ยกเลิก
           </Button>
-          <Button variant="contained" color="error" sx={{ borderRadius: 2 }}
-            onClick={handleEndGame}>
-            จบเกม
+          <Button variant="outlined" color="error" sx={{ borderRadius: "12px" }} onClick={() => handleEndGame("stopped")}>
+            หยุดเล่น
+          </Button>
+          <Button variant="contained" color="error" sx={{ borderRadius: "12px" }} onClick={() => handleEndGame("cards")}>
+            การ์ดหมดแล้ว
           </Button>
         </DialogActions>
       </Dialog>
