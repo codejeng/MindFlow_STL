@@ -5,15 +5,17 @@ import { motion } from "framer-motion";
 import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 import VisibilityOffRoundedIcon from "@mui/icons-material/VisibilityOffRounded";
 import IdentityDoor from "@/components/common/IdentityDoor";
-import type { DoorThemeId } from "@/data/doors";
+import DoorDescription from "@/components/common/DoorDescription";
+import type { DoorProfile } from "@/data/doorProfile";
 import { SetupShell, StepHeader, ActionButton, cardSx, PRIMARY, ACCENT, HEADING, TEXT } from "./SetupUI";
 import { Split } from "@/components/common/GameFrame";
 
 interface DoorRevealStepProps {
   playerName: string;
-  doorId: DoorThemeId;
+  door: DoorProfile;
   isLast: boolean;
   onConfirm: () => void;
+  onEdit: () => void;
 }
 
 const SPARKLES = [
@@ -23,9 +25,11 @@ const SPARKLES = [
   { top: "52%", right: "6%", size: 22, delay: 0.3 },
 ];
 
-export default function DoorRevealStep({ playerName, doorId, isLast, onConfirm }: DoorRevealStepProps) {
+export default function DoorRevealStep({ playerName, door, isLast, onConfirm, onEdit }: DoorRevealStepProps) {
   return (
     <SetupShell
+      onBack={onEdit}
+      backLabel="แก้คำตอบ"
       action={
         <ActionButton onClick={onConfirm}>
           {isLast ? "บันทึกและไปต่อ" : "บันทึกและส่งต่อ"}
@@ -66,7 +70,7 @@ export default function DoorRevealStep({ playerName, doorId, isLast, onConfirm }
           transition={{ type: "spring", stiffness: 120, damping: 14, delay: 0.15 }}
           sx={{ display: "flex", justifyContent: "center", position: "relative" }}
         >
-            <IdentityDoor themeId={doorId} width={190} />
+            <IdentityDoor look={door} width={178} scene />
           </Box>
 
           {/* Owner tag */}
@@ -87,7 +91,11 @@ export default function DoorRevealStep({ playerName, doorId, isLast, onConfirm }
           </Box>
         </Box>
 
-      } right={
+      } right={<>
+        <Box sx={{ ...cardSx, mt: 2 }}>
+          <Typography component="h2" sx={{ color: HEADING, fontWeight: 800, fontSize: "1.05rem", mb: 1.25 }}>ความหมายของประตูคุณ</Typography>
+          <DoorDescription profile={door} forOwner />
+        </Box>
         <Box
         component={motion.div}
         initial={{ opacity: 0, y: 8 }}
@@ -105,7 +113,7 @@ export default function DoorRevealStep({ playerName, doorId, isLast, onConfirm }
             <Typography sx={{ color: TEXT, fontSize: "0.85rem" }}>อย่าเปิดเผยให้เพื่อนเห็นนะ!</Typography>
           </Box>
         </Box>
-      } />
+      </>} />
     </SetupShell>
   );
 }

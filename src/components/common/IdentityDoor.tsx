@@ -1,124 +1,78 @@
 "use client";
 
 import { useId } from "react";
-import { Box, Typography } from "@mui/material";
+import { Box } from "@mui/material";
 import type { SvgIconComponent } from "@mui/icons-material";
-import FavoriteRoundedIcon from "@mui/icons-material/FavoriteRounded";
-import WbSunnyRoundedIcon from "@mui/icons-material/WbSunnyRounded";
-import ExtensionRoundedIcon from "@mui/icons-material/ExtensionRounded";
-import ExploreRoundedIcon from "@mui/icons-material/ExploreRounded";
-import NightlightRoundedIcon from "@mui/icons-material/NightlightRounded";
-import LocalFloristRoundedIcon from "@mui/icons-material/LocalFloristRounded";
-import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
-import MusicNoteRoundedIcon from "@mui/icons-material/MusicNoteRounded";
-import AutoStoriesRoundedIcon from "@mui/icons-material/AutoStoriesRounded";
-import TerrainRoundedIcon from "@mui/icons-material/TerrainRounded";
-import ParkRoundedIcon from "@mui/icons-material/ParkRounded";
-import WavesRoundedIcon from "@mui/icons-material/WavesRounded";
-import CloudRoundedIcon from "@mui/icons-material/CloudRounded";
-import AirRoundedIcon from "@mui/icons-material/AirRounded";
-import { DOOR_THEMES, type DoorThemeId } from "@/data/doors";
-
-export const DOOR_ICONS: Record<DoorThemeId, SvgIconComponent> = {
-  heart: FavoriteRoundedIcon,
-  sun: WbSunnyRoundedIcon,
-  puzzle: ExtensionRoundedIcon,
-  compass: ExploreRoundedIcon,
-  moon: NightlightRoundedIcon,
-  bloom: LocalFloristRoundedIcon,
-  magic: AutoAwesomeRoundedIcon,
-  melody: MusicNoteRoundedIcon,
-  wisdom: AutoStoriesRoundedIcon,
-  mountain: TerrainRoundedIcon,
-  forest: ParkRoundedIcon,
-  ocean: WavesRoundedIcon,
-  cloud: CloudRoundedIcon,
-  wind: AirRoundedIcon,
-};
+import { colorOf, type DoorAnswers } from "@/data/doorProfile";
+import { APPROACH_ICONS, ITEM_ICONS, NATURE_ICONS, SYMBOL_ICONS } from "./doorIcons";
+import DoorScene from "./DoorScene";
 
 const GOLD = "#F2C94C";
 const GOLD_DARK = "#C99A2E";
+const BLANK = { color: "#DCCFBA", dark: "#A8977C" };
+
+// Where the nature motif repeats on the door, clear of the emblem, hinges and knob
+const MOTIFS = [[66, 94], [134, 94], [56, 162], [146, 142], [74, 188], [127, 197], [60, 234], [140, 234]];
 
 interface IdentityDoorProps {
-  themeId: DoorThemeId;
-  width?: number;
-  showName?: boolean;
+  look: DoorAnswers;    // parts not answered yet are left blank
+  width?: number;       // of the door itself
+  scene?: boolean;      // also draw the place behind it; adds 40% to the width
 }
 
-/** Arched storybook door. Proportions are 200 x 260; everything scales from `width`. */
-export default function IdentityDoor({ themeId, width = 200, showName = true }: IdentityDoorProps) {
-  const theme = DOOR_THEMES[themeId];
-  const Icon = DOOR_ICONS[themeId];
+/** Arched storybook door drawn from a player's answers. Drawn on 200 x 260 and scaled from `width`. */
+export default function IdentityDoor({ look, width = 200, scene = false }: IdentityDoorProps) {
+  const { color, dark } = look.color ? colorOf(look.color) : BLANK;
   const clipId = useId();
-  const height = width * 1.3;
+  const unit = width / 200;
+  const [left, top, w, h] = scene ? [-40, -20, 280, 290] : [0, 0, 200, 260];
+
+  const icon = (Icon: SvgIconComponent, x: number, y: number, size: number, opacity = 1, key?: number) => (
+    <Icon key={key} sx={{
+      position: "absolute", left: (x - left) * unit, top: (y - top) * unit, transform: "translate(-50%, -50%)",
+      fontSize: size * unit, color: dark, opacity,
+    }} />
+  );
 
   return (
-    <Box sx={{ width, display: "flex", flexDirection: "column", alignItems: "center" }}>
-      <Box sx={{ position: "relative", width, height }}>
-        <svg viewBox="0 0 200 260" width={width} height={height} aria-hidden>
-          <defs>
-            <clipPath id={clipId}>
-              <path d="M38 252 V106 A62 62 0 0 1 162 106 V252 Z" />
-            </clipPath>
-          </defs>
+    <Box aria-hidden sx={{ position: "relative", flexShrink: 0, width: w * unit, height: h * unit, borderRadius: scene ? "22px" : 0, overflow: "hidden" }}>
+      <svg viewBox={`${left} ${top} ${w} ${h}`} width="100%" height="100%" style={{ display: "block" }}>
+        <defs>
+          <clipPath id={clipId}><path d="M38 252 V106 A62 62 0 0 1 162 106 V252 Z" /></clipPath>
+        </defs>
+        {scene && <DoorScene place={look.place} />}
 
-          {/* Golden arch frame */}
-          <path d="M20 256 V100 A80 80 0 0 1 180 100 V256 Z" fill={GOLD} stroke={GOLD_DARK} strokeWidth="3" />
-          <path d="M28 256 V102 A72 72 0 0 1 172 102 V256" fill="none" stroke="#FFE7A0" strokeWidth="2" opacity="0.8" />
+        {/* Golden arch frame */}
+        <path d="M20 256 V100 A80 80 0 0 1 180 100 V256 Z" fill={GOLD} stroke={GOLD_DARK} strokeWidth="3" />
+        <path d="M28 256 V102 A72 72 0 0 1 172 102 V256" fill="none" stroke="#FFE7A0" strokeWidth="2" opacity="0.8" />
 
-          {/* Door body + planks */}
-          <path d="M38 252 V106 A62 62 0 0 1 162 106 V252 Z" fill={theme.color} />
-          <g clipPath={`url(#${clipId})`} stroke={theme.dark} strokeWidth="2.5" opacity="0.55">
-            <line x1="69" y1="30" x2="69" y2="252" />
-            <line x1="100" y1="30" x2="100" y2="252" />
-            <line x1="131" y1="30" x2="131" y2="252" />
-          </g>
-          <path d="M38 252 V106 A62 62 0 0 1 162 106 V252 Z" fill="none" stroke={theme.dark} strokeWidth="3" />
+        {/* Door body and planks */}
+        <path d="M38 252 V106 A62 62 0 0 1 162 106 V252 Z" fill={color} />
+        <g clipPath={`url(#${clipId})`} stroke={dark} strokeWidth="2" opacity="0.35">
+          <path d="M69 30 V252 M100 30 V252 M131 30 V252" />
+        </g>
+        <path d="M38 252 V106 A62 62 0 0 1 162 106 V252 Z" fill="none" stroke={dark} strokeWidth="3" />
 
-          {/* Hinges */}
-          <rect x="34" y="118" width="26" height="9" rx="4" fill={GOLD} stroke={GOLD_DARK} strokeWidth="1.5" />
-          <rect x="34" y="208" width="26" height="9" rx="4" fill={GOLD} stroke={GOLD_DARK} strokeWidth="1.5" />
+        {/* Hinges, knob, threshold */}
+        <g fill={GOLD} stroke={GOLD_DARK} strokeWidth="1.5">
+          <rect x="34" y="118" width="26" height="9" rx="4" />
+          <rect x="34" y="208" width="26" height="9" rx="4" />
+          <circle cx="147" cy="176" r="6" />
+        </g>
+        <rect x="12" y="250" width="176" height="10" rx="4" fill="#E3D3B5" />
 
-          {/* Emblem plate */}
-          <circle cx="100" cy="140" r="31" fill="#FFF6DD" stroke={GOLD_DARK} strokeWidth="3" />
+        {/* Plates for the symbols */}
+        <g fill="#FFF6DD" stroke={GOLD_DARK}>
+          <circle cx="100" cy="140" r="33" strokeWidth="3" />
+          {look.approach && <circle cx="100" cy="72" r="17" strokeWidth="2" />}
+          {look.item && look.item !== "none" && <rect x="84" y="202" width="32" height="32" rx="9" strokeWidth="2" />}
+        </g>
+      </svg>
 
-          {/* Knob */}
-          <circle cx="146" cy="180" r="6" fill={GOLD} stroke={GOLD_DARK} strokeWidth="1.5" />
-
-          {/* Threshold */}
-          <rect x="12" y="250" width="176" height="10" rx="4" fill="#E3D3B5" />
-        </svg>
-
-        <Icon
-          sx={{
-            position: "absolute",
-            left: "50%",
-            top: `${(140 / 260) * 100}%`,
-            transform: "translate(-50%, -50%)",
-            fontSize: width * 0.2,
-            color: theme.dark,
-          }}
-        />
-      </Box>
-
-      {showName && (
-        <Typography
-          sx={{
-            mt: 0.75,
-            fontWeight: 800,
-            fontSize: Math.max(12, width * 0.08),
-            color: theme.dark,
-            letterSpacing: "0.04em",
-            textAlign: "center",
-            lineHeight: 1.2,
-          }}
-        >
-          ประตู {theme.name}
-          <Box component="span" sx={{ display: "block", fontWeight: 600, fontSize: "0.8em", color: "#8A7560" }}>
-            {theme.nameTh}
-          </Box>
-        </Typography>
-      )}
+      {look.nature && MOTIFS.map(([x, y], i) => icon(NATURE_ICONS[look.nature!], x, y, 23, 0.75, i))}
+      {look.symbol && icon(SYMBOL_ICONS[look.symbol], 100, 140, 44)}
+      {look.approach && icon(APPROACH_ICONS[look.approach], 100, 72, 23)}
+      {look.item && look.item !== "none" && icon(ITEM_ICONS[look.item], 100, 218, 22)}
     </Box>
   );
 }

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Box, Typography, Button } from "@mui/material";
 import { motion, AnimatePresence } from "framer-motion";
 import CheckCircleRoundedIcon from "@mui/icons-material/CheckCircleRounded";
-import { useGame } from "@/context/GameContext";
+import { isGameMaster, type Player } from "@/context/GameContext";
 import { MISSION_ICON_META } from "@/data/missions";
 
 const BG_CARD = "#FFFFFF";
@@ -13,14 +13,14 @@ const PRIMARY = "#4E7B5E";
 export interface CoinNote { text: string; gain: boolean }
 
 interface Props {
+  player: Player;   // passed in, so the screen keeps its owner while it fades out after the turn moves on
   onNext: () => void;
   coinNote?: CoinNote | null;
 }
 
-export default function MissionUpdateScreen({ onNext, coinNote }: Props) {
-  const { getCurrentPlayer } = useGame();
-  const player = getCurrentPlayer();
-  const missions = player?.missions ?? [];
+export default function MissionUpdateScreen({ player, onNext, coinNote }: Props) {
+  const isOut = isGameMaster(player);
+  const missions = isOut ? [] : player.missions;
 
   return (
     <motion.div key="mission_update" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
@@ -29,10 +29,10 @@ export default function MissionUpdateScreen({ onNext, coinNote }: Props) {
       {/* Header */}
       <Box sx={{ textAlign: "center", mb: 3 }}>
         <Typography fontWeight={800} sx={{ color: PRIMARY, fontSize: "1.2rem", mb: 0.5 }}>
-          อัปเดตความคืบหน้า
+          {isOut ? "เล่นการ์ดแล้ว" : "อัปเดตความคืบหน้า"}
         </Typography>
         <Typography fontWeight={700} sx={{ color: "#7A6248", fontSize: "0.95rem" }}>
-          ภารกิจของ {player?.name}
+          {isOut ? `${player.name} ออกจากเขาวงกตแล้ว ไม่มีภารกิจที่ต้องทำ` : `ภารกิจของ ${player.name}`}
         </Typography>
       </Box>
 

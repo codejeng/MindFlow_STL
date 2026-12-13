@@ -6,12 +6,12 @@ import SportsScoreRoundedIcon from "@mui/icons-material/SportsScoreRounded";
 import ActionButton from "@/components/common/ActionButton";
 import { GateArt } from "@/components/common/StoryArt";
 import { useGame } from "@/context/GameContext";
-import { FINAL_ROUNDS, type EndReason } from "@/data/finalPhase";
+import { FINAL_LAPS, type EndReason } from "@/data/finalPhase";
 import { Screen, cardSx, HEADING, TEXT, GOLD_TEXT } from "@/components/common/GameUI";
 
 const REASON: Record<EndReason, string> = {
   "everyone-out": "ทุกคนออกจากเขาวงกตแล้ว",
-  rounds: `ครบ ${FINAL_ROUNDS} รอบของ Final Phase แล้ว`,
+  laps: `เดินครบ ${FINAL_LAPS} รอบกระดานแล้ว`,
   cards: "การ์ด Life Event หมดแล้ว",
   stopped: "จบเกมก่อนกำหนด",
 };

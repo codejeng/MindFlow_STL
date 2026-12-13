@@ -104,9 +104,8 @@ const MISSION_POOL: MissionDef[] = [
 // ── Spawn Logic ──────────────────────────────────────────────────────────────
 
 /**
- * Randomly select `count` unique missions from the pool.
- * Uses a Fisher-Yates shuffle on a copy of the pool, then takes the first
- * `count` entries.
+ * Randomly select `count` missions from the pool. The pool repeats some missions to make
+ * them likelier, but one player never gets the same mission twice.
  */
 export function spawnMissions(count: number = 3): MissionDef[] {
   const pool = [...MISSION_POOL];
@@ -117,7 +116,12 @@ export function spawnMissions(count: number = 3): MissionDef[] {
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
 
-  return pool.slice(0, Math.min(count, pool.length));
+  return pool.filter((m, i) => pool.findIndex((x) => x.label === m.label) === i).slice(0, count);
+}
+
+/** How many missions have every goal met. */
+export function missionsDone(missions: { goals: { progress: number; target: number }[] }[]): number {
+  return missions.filter((m) => m.goals.every((g) => g.progress >= g.target)).length;
 }
 
 // ── Icon Mapping ─────────────────────────────────────────────────────────────

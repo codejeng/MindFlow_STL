@@ -8,7 +8,7 @@ import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import ActionButton from "@/components/common/ActionButton";
 import { MissionGateArt } from "@/components/common/StoryArt";
 import { useGame, type Player } from "@/context/GameContext";
-import { MISSION_ICON_META } from "@/data/missions";
+import { MISSION_ICON_META, missionsDone } from "@/data/missions";
 import { Screen, ScreenHeader, cardSx, PRIMARY, HEADING, TEXT } from "@/components/common/GameUI";
 import { Split } from "@/components/common/GameFrame";
 
@@ -26,7 +26,7 @@ export default function MissionGateScreen({ player, onBack, onPassed, onNotYet }
   // The app cannot see the coins, so paying takes a second tap to confirm
   const [payingFor, setPayingFor] = useState<string | null>(null);
   const cleared = player.missionGatePassed || checkAllMissionsComplete(player.id);
-  const doneCount = player.missions.filter((m) => m.goals.every((g) => g.progress >= g.target)).length;
+  const doneCount = missionsDone(player.missions);
 
   return (
     <Screen>
@@ -67,7 +67,7 @@ export default function MissionGateScreen({ player, onBack, onPassed, onNotYet }
                       const paying = payingFor === goalKey;
                       const handleTap = () => {
                         if (isCoin) completeMissionGoals(player.id, "coin", m.missionId);
-                        else if (paying) { completeMissionGoals(player.id, g.type); setPayingFor(null); }
+                        else if (paying) { completeMissionGoals(player.id, g.type, m.missionId); setPayingFor(null); }
                         else setPayingFor(goalKey);
                       };
                       return (

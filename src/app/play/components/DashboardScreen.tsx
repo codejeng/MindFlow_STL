@@ -2,23 +2,26 @@
 
 import type { ReactNode } from "react";
 import Image from "next/image";
-import { Box, ButtonBase, Typography } from "@mui/material";
+import { Box, Button, ButtonBase, Typography } from "@mui/material";
 import CasinoRoundedIcon from "@mui/icons-material/CasinoRounded";
 import HourglassTopRoundedIcon from "@mui/icons-material/HourglassTopRounded";
 import ReceiptLongRoundedIcon from "@mui/icons-material/ReceiptLongRounded";
+import SportsScoreRoundedIcon from "@mui/icons-material/SportsScoreRounded";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import TaskAltRoundedIcon from "@mui/icons-material/TaskAltRounded";
 import ActionButton from "@/components/common/ActionButton";
 import { CastleArt, GateArt } from "@/components/common/StoryArt";
 import { isGameMaster, useGame, type Player } from "@/context/GameContext";
-import { supportPoints } from "@/data/finalPhase";
+import { FINAL_LAPS, supportPoints } from "@/data/finalPhase";
 import { Screen, PlayerAvatar, CrownIcon, cardSx, PRIMARY, ACCENT, GOLD_TEXT, HEADING, TEXT, MUTED } from "@/components/common/GameUI";
 import { Split } from "@/components/common/GameFrame";
+import { missionsDone } from "@/data/missions";
 
 interface DashboardScreenProps {
   players: Player[];          // in turn order
   currentPlayer: Player;
-  roundsLeft: number | null;  // null until the first player leaves the maze
+  isFinal: boolean;        // someone has left the maze
+  onFinish: () => void;    // the group says the laps are done
   onPlay: () => void;         // pick the space they landed on
   onMissionGate: () => void;
   onOpenMaster: (playerId: string) => void;
@@ -27,17 +30,16 @@ interface DashboardScreenProps {
 }
 
 export default function DashboardScreen(props: DashboardScreenProps) {
-  const { players, currentPlayer, roundsLeft, onPlay, onMissionGate, onOpenMaster, onScores, onHistory } = props;
+  const { players, currentPlayer, isFinal, onFinish, onPlay, onMissionGate, onOpenMaster, onScores, onHistory } = props;
   const { abilityHistory } = useGame();
   const masters = players.filter(isGameMaster);
-  const isFinal = roundsLeft !== null;
   const currentIsMaster = isGameMaster(currentPlayer);
   // Open on whoever is playing, or else someone who can still act this round
   const defaultMaster = currentIsMaster ? currentPlayer : masters.find((m) => m.abilityUsesLeft > 0) ?? masters[0];
 
   return (
     <Screen>
-      <Split left={isFinal ? <FinalHeader roundsLeft={roundsLeft} /> : (
+      <Split left={isFinal ? <FinalHeader /> : (
         <Box sx={{ textAlign: "center" }}>
           <Image src="/images/logo.png" alt="Mindflow" width={120} height={120} priority style={{ objectFit: "contain", margin: "-34px 0 -30px" }} />
           <Typography component="h1" sx={{ color: HEADING, fontWeight: 900, fontSize: "1.4rem", lineHeight: 1.3 }}>
@@ -92,7 +94,9 @@ export default function DashboardScreen(props: DashboardScreenProps) {
                     Game Master
                   </ButtonBase>
                 ) : (
-                  <Typography sx={{ color: MUTED, fontWeight: 600, fontSize: "0.82rem", whiteSpace: "nowrap" }}>อยู่ในเขาวงกต</Typography>
+                  <Typography sx={{ color: MUTED, fontWeight: 600, fontSize: "0.82rem", whiteSpace: "nowrap" }}>
+                    {p.missionGatePassed ? "ผ่านภารกิจแล้ว" : `ภารกิจ ${missionsDone(p.missions)}/${p.missions.length}`}
+                  </Typography>
                 )}
               </Box>
             );
@@ -102,7 +106,7 @@ export default function DashboardScreen(props: DashboardScreenProps) {
 
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, mt: 2 }}>
           <ActionButton onClick={onPlay} startIcon={<CasinoRoundedIcon />}>เลือกช่องที่ตก</ActionButton>
-          {isFinal ? (
+          {isFinal ? (<>
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" }, gap: 1 }}>
               <Tile icon={<CrownIcon />} label="ใช้ความสามารถ" note="Game Master" bg="#FBDDDA" color="#B4534F"
               onClick={() => defaultMaster && onOpenMaster(defaultMaster.id)} />
@@ -111,6 +115,13 @@ export default function DashboardScreen(props: DashboardScreenProps) {
               <Tile icon={<StarRoundedIcon />} label="ดูคะแนน" note="สะสม" bg="#FDF0C4" color="#B9801B" onClick={onScores} />
               <Tile icon={<ReceiptLongRoundedIcon />} label="ประวัติการเล่น" note="ล่าสุด" bg="#E9E0F6" color="#7457A8" onClick={onHistory} />
             </Box>
+            <Button
+                fullWidth variant="outlined" onClick={onFinish} startIcon={<SportsScoreRoundedIcon />}
+                sx={{ py: 1.25, borderRadius: "18px", borderWidth: 2, borderColor: `${ACCENT}66`, color: "#A8512A", fontWeight: 800, fontSize: "0.98rem", textTransform: "none" }}
+              >
+              เดินครบ {FINAL_LAPS} รอบกระดานแล้ว จบเกม
+            </Button>
+          </>
         ) : (
           <ActionButton tone="gold" onClick={onMissionGate}>เข้าสู่ Mission Gate</ActionButton>
         )}
@@ -122,7 +133,7 @@ export default function DashboardScreen(props: DashboardScreenProps) {
 
 // ─── Final Phase pieces ──────────────────────────────────────────────────────
 
-function FinalHeader({ roundsLeft }: { roundsLeft: number }) {
+function FinalHeader() {
   return (
     <Box>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
@@ -136,8 +147,8 @@ function FinalHeader({ roundsLeft }: { roundsLeft: number }) {
         }}>
           <HourglassTopRoundedIcon sx={{ color: "#C98F1E", fontSize: "1.8rem" }} />
           <Box>
-            <Typography sx={{ color: GOLD_TEXT, fontWeight: 700, fontSize: "0.75rem", lineHeight: 1.4 }}>รอบที่เหลือ</Typography>
-            <Typography sx={{ color: HEADING, fontWeight: 900, fontSize: "1.15rem", lineHeight: 1.2 }}>{roundsLeft} รอบ</Typography>
+            <Typography sx={{ color: GOLD_TEXT, fontWeight: 700, fontSize: "0.75rem", lineHeight: 1.4 }}>จบเมื่อเดินครบ</Typography>
+            <Typography sx={{ color: HEADING, fontWeight: 900, fontSize: "1.15rem", lineHeight: 1.2 }}>{FINAL_LAPS} รอบกระดาน</Typography>
           </Box>
         </Box>
       </Box>

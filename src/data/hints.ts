@@ -3,7 +3,8 @@
 // Two hints, asked for from inside the Door Puzzle. Heart Coins live on the
 // physical board: the app only says what a hint costs and never keeps a balance.
 
-import { DOOR_THEMES, doorLetter, type DoorGuess, type DoorThemeId, type GameDoor } from "@/data/doors";
+import { symbolName } from "@/data/doorProfile";
+import { countRight, doorLetter, type DoorGuess, type GameDoor } from "@/data/doors";
 
 export type HintKind = "count" | "eliminate";
 
@@ -17,11 +18,11 @@ export interface HintRecord {
   playerId: string;              // who asked; only shown to them
   kind: HintKind;
   text: string;
-  eliminated: DoorThemeId[];     // decoys crossed out ("eliminate")
+  eliminated: string[];          // decoys crossed out ("eliminate")
   guess: DoorGuess | null;       // the answer that was checked ("count")
 }
 
-export function eliminatedDoors(playerId: string, history: HintRecord[]): DoorThemeId[] {
+export function eliminatedDoors(playerId: string, history: HintRecord[]): string[] {
   return history.filter((h) => h.playerId === playerId).flatMap((h) => h.eliminated);
 }
 
@@ -30,10 +31,9 @@ export function eliminatedDoors(playerId: string, history: HintRecord[]): DoorTh
 /** Says how many doors are matched correctly, never which ones. */
 export function buildCountHint(playerId: string, doors: GameDoor[], guess: DoorGuess): HintRecord {
   const owned = doors.filter((d) => d.ownerId !== null);
-  const right = owned.filter((d) => guess[d.ownerId as string] === d.id).length;
   return {
     playerId, kind: "count", eliminated: [], guess: { ...guess },
-    text: `ทายถูก ${right} จาก ${owned.length} คน`,
+    text: `ทายถูก ${countRight(doors, guess)} จาก ${owned.length} คน`,
   };
 }
 
@@ -63,7 +63,7 @@ export function buildEliminationHint(playerId: string, doors: GameDoor[], histor
     picked.push(...pool.splice(Math.floor(Math.random() * pool.length), 1));
   }
   picked.sort((a, b) => a - b);
-  const names = picked.map((i) => `${doorLetter(i)} ${DOOR_THEMES[doors[i].id].nameTh}`);
+  const names = picked.map((i) => `${doorLetter(i)} ${symbolName(doors[i].profile)}`);
   return {
     playerId, kind: "eliminate", guess: null,
     eliminated: picked.map((i) => doors[i].id),

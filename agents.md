@@ -51,6 +51,10 @@ const CARD_BG = "#FFFFFF";  // card surfaces
 - **Heart Gate Entry**: ALL players must finish their missions and unlock their Mission Doors (`doorUnlocked = true`) before the Heart Gate can be opened. Use `Array.prototype.every()`, not `some()`.
 - **Heart Gate Checking**: The `HeartGateWaitingScreen` must ALWAYS derive player readiness from `Player.doorUnlocked`. Do NOT use manual React state checkboxes.
 - **Heart Gate Early Access**: Players can access the `HeartGateWaitingScreen` at any time via the "จบเกม" button to check the team's progress. If they try to unlock it early, they suffer a "skip turn" penalty and return to the board.
+- **Identity doors** (`src/data/doorProfile.ts`, `src/data/doors.ts`): each door is drawn and described from its owner's nine registration answers. Guessers see the picture, quote, riddle and first word only; the other two words and the meaning of the small mark (`ownerOnly`) are shown to the owner alone.
+- **Missions**: a player who has left the maze has no missions. Paying 7 Heart Coins completes one goal of the mission it was tapped on, never the same kind of goal in other missions.
+- **Final Phase**: the remaining players have 2 laps around the physical board. The app never counts laps or ends the phase by turns; the players press the end button themselves. Game Master uses refill once everyone has had a turn.
+- **Screens that end a turn** take the player as a prop. `getCurrentPlayer()` already returns the next player while the old screen fades out.
 - **Reflection & Johari Window** (`src/data/reflection.ts`):
   - Every player copies their paper score sheet after the game: one score per card (+1 to +3) for themselves and each friend, in 3 dimensions (communication, self-awareness, social insight).
   - Scores are stored per card, never as totals. An average is total / number of cards; friends' scores are pooled.

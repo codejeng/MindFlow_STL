@@ -1,13 +1,13 @@
 // ─── Final Phase rules ───────────────────────────────────────────────────────
 //
 // Starts once, when the first player leaves the maze, and never restarts.
-// A round is one turn for every player, counted from the turn right after that
-// first exit. `start` below is the turn number on which the first exit happened.
+// The others then have two laps around the physical board. Laps are walked on the
+// board, so players keep count and end the game themselves; the app never does.
 
-export const FINAL_ROUNDS = 2;
+export const FINAL_LAPS = 2;
 
-/** Uses each Game Master gets per round. */
-export const ABILITY_USES_PER_ROUND = 2;
+/** Uses each Game Master gets, refilled once everyone has had a turn. */
+export const ABILITY_USES = 2;
 
 export type AbilityId = "path" | "card";
 
@@ -24,37 +24,17 @@ export interface AbilityRecord {
   playerId: string;   // the Game Master
   ability: AbilityId;
   targetId: string;   // the friend being helped
-  round: number;
   outcome: AssistOutcome;
   points: number;
 }
 
-export type EndReason = "everyone-out" | "rounds" | "cards" | "stopped";
+export type EndReason = "everyone-out" | "laps" | "cards" | "stopped";
 
-// ─── Counting ────────────────────────────────────────────────────────────────
+// ─── Ability refill ──────────────────────────────────────────────────────────
 
-/** Turns left to play, the current one included. */
-export function finalTurnsLeft(start: number, turnNumber: number, playerCount: number): number {
-  const total = FINAL_ROUNDS * playerCount;
-  return Math.min(total, Math.max(0, start + total - turnNumber + 1));
-}
-
-export function finalRoundsLeft(start: number, turnNumber: number, playerCount: number): number {
-  return Math.ceil(finalTurnsLeft(start, turnNumber, playerCount) / playerCount);
-}
-
-export function currentFinalRound(start: number, turnNumber: number, playerCount: number): number {
-  return Math.min(FINAL_ROUNDS, FINAL_ROUNDS - finalRoundsLeft(start, turnNumber, playerCount) + 1);
-}
-
-/** Whether this turn opens a round, which is when ability uses refill. */
-export function isRoundStart(start: number, turnNumber: number, playerCount: number): boolean {
-  return finalTurnsLeft(start, turnNumber, playerCount) % playerCount === 0;
-}
-
-/** Helping someone whose last turn has passed would do nothing. */
-export function hasTurnLeft(turnsUntilTheirs: number, turnsLeft: number): boolean {
-  return turnsUntilTheirs < turnsLeft;
+/** Whether everyone has had a turn since the last refill. `start` is the turn of the first exit. */
+export function isRefillTurn(start: number, turnNumber: number, playerCount: number): boolean {
+  return turnNumber > start && (turnNumber - start - 1) % playerCount === 0;
 }
 
 // ─── Scoring ─────────────────────────────────────────────────────────────────

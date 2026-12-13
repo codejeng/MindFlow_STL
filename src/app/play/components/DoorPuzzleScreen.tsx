@@ -7,8 +7,10 @@ import VisibilityOffRoundedIcon from "@mui/icons-material/VisibilityOffRounded";
 import ActionButton from "@/components/common/ActionButton";
 import IdentityDoor from "@/components/common/IdentityDoor";
 import { useGame, type Player } from "@/context/GameContext";
-import { DOOR_THEMES, doorLetter, type DoorGuess, type DoorThemeId } from "@/data/doors";
+import { colorOf, symbolName } from "@/data/doorProfile";
+import { doorLetter, type DoorGuess } from "@/data/doors";
 import { eliminatedDoors } from "@/data/hints";
+import DoorDetailDialog from "./DoorDetailDialog";
 import HintScreen from "./HintScreen";
 import { Screen, ScreenHeader, PlayerAvatar, cardSx, PRIMARY, ACCENT, HEADING, TEXT, MUTED } from "@/components/common/GameUI";
 import { Split } from "@/components/common/GameFrame";
@@ -24,6 +26,7 @@ export default function DoorPuzzleScreen({ player, players, onBack, onSubmit }: 
   const { doors, hintHistory } = useGame();
   const [guess, setGuess] = useState<DoorGuess>({});
   const [activeId, setActiveId] = useState(player.id);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [showHints, setShowHints] = useState(false);
 
   // The guesser's own door comes first
@@ -32,9 +35,9 @@ export default function DoorPuzzleScreen({ player, players, onBack, onSubmit }: 
   const myHints = hintHistory.filter((h) => h.playerId === player.id && h.kind === "count");
   const complete = people.every((p) => guess[p.id]);
 
-  const ownerOf = (doorId: DoorThemeId) => people.find((p) => guess[p.id] === doorId);
+  const ownerOf = (doorId: string) => people.find((p) => guess[p.id] === doorId);
 
-  const pickDoor = (doorId: DoorThemeId) => {
+  const pickDoor = (doorId: string) => {
     const next: DoorGuess = Object.fromEntries(Object.entries(guess).filter(([, id]) => id !== doorId));
     if (guess[activeId] === doorId) {
       setGuess(next); // tapping the same door again clears it
@@ -42,6 +45,7 @@ export default function DoorPuzzleScreen({ player, players, onBack, onSubmit }: 
     }
     next[activeId] = doorId;
     setGuess(next);
+    // Move on to whoever still needs a door
     const unmatched = people.find((p) => !next[p.id]);
     if (unmatched) setActiveId(unmatched.id);
   };
@@ -54,7 +58,7 @@ export default function DoorPuzzleScreen({ player, players, onBack, onSubmit }: 
     <Screen>
       <ScreenHeader onBack={onBack} title="ไขปริศนาประตู" />
       <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.95rem", textAlign: "center", mt: -1, mb: 1.5 }}>
-        เลือกประตูที่คุณคิดว่าเป็นของแต่ละคนให้ครบ
+        แตะประตูเพื่ออ่านคำอธิบาย แล้วเลือกว่าเป็นของใคร
       </Typography>
       <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 0.75, mb: 1.5, color: ACCENT }}>
         <VisibilityOffRoundedIcon sx={{ fontSize: "1.1rem" }} />
@@ -69,14 +73,14 @@ export default function DoorPuzzleScreen({ player, players, onBack, onSubmit }: 
           {doors.map((door, i) => {
           const owner = ownerOf(door.id);
           const out = crossedOut.includes(door.id);
-          const theme = DOOR_THEMES[door.id];
+          const name = symbolName(door.profile);
           return (
             <ButtonBase
               key={door.id}
               disabled={out}
-              onClick={() => pickDoor(door.id)}
-              aria-pressed={!!owner}
-              aria-label={`ประตู ${doorLetter(i)} ${theme.nameTh}${owner ? ` เลือกให้ ${owner.name}` : ""}${out ? " ถูกตัดออกแล้ว" : ""}`}
+              onClick={() => setOpenId(door.id)}
+              aria-haspopup="dialog"
+              aria-label={`ประตู ${doorLetter(i)} ${name} สี${colorOf(door.profile.color).label}${owner ? ` เลือกให้ ${owner.name}` : ""}${out ? " ถูกตัดออกแล้ว" : ""}`}
               sx={{
                 position: "relative", flexDirection: "column", justifyContent: "flex-start", pt: 1, pb: 0.75, borderRadius: "16px",
                 backgroundColor: owner ? `${PRIMARY}16` : "transparent",
@@ -85,9 +89,9 @@ export default function DoorPuzzleScreen({ player, players, onBack, onSubmit }: 
                 transition: "background 0.15s",
               }}
             >
-              <IdentityDoor themeId={door.id} width={doors.length === 10 ? 50 : 60} showName={false} />
+              <IdentityDoor look={door.profile} width={doors.length === 10 ? 50 : 60} />
               <Typography sx={{ color: HEADING, fontWeight: 900, fontSize: "0.95rem", lineHeight: 1.3, mt: 0.25 }}>{doorLetter(i)}</Typography>
-              <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.72rem", lineHeight: 1.3 }}>{theme.nameTh}</Typography>
+              <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.72rem", lineHeight: 1.3, maxWidth: "100%", overflowWrap: "anywhere" }}>{name}</Typography>
               {owner && (
                 <Box sx={{ position: "absolute", top: 4, right: 4, borderRadius: "50%", border: `2px solid ${PRIMARY}`, backgroundColor: "#FFFFFF" }}>
                   <PlayerAvatar player={owner} size={26} />
@@ -149,6 +153,20 @@ export default function DoorPuzzleScreen({ player, players, onBack, onSubmit }: 
           </Typography>
         </Box>
       </>} />
+
+      {openId && (
+        <DoorDetailDialog
+          doors={doors}
+          doorId={openId}
+          crossedOut={crossedOut}
+          target={people.find((p) => p.id === activeId) ?? player}
+          isSelf={activeId === player.id}
+          owner={ownerOf(openId)}
+          onMove={setOpenId}
+          onPick={() => { pickDoor(openId); setOpenId(null); }}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </Screen>
   );
 }

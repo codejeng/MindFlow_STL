@@ -20,7 +20,7 @@ export default function AbilityHistory({ records, players, showMaster = false }:
               {showMaster && `${nameOf(r.playerId)} ใช้ `}{r.ability === "path" ? "Path Control" : "Card Control"} ช่วย {nameOf(r.targetId)}
             </Typography>
             <Typography sx={{ color: r.outcome === "helped" ? PRIMARY : TEXT, fontWeight: 600, fontSize: "0.78rem", lineHeight: 1.45 }}>
-              รอบ {r.round} · {OUTCOME[r.outcome]}
+              {OUTCOME[r.outcome]}
             </Typography>
           </Box>
           <Typography sx={{ color: r.points ? GOLD_TEXT : MUTED, fontWeight: 800, fontSize: "0.88rem", whiteSpace: "nowrap" }}>

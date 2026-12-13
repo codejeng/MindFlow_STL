@@ -40,17 +40,18 @@ export const fieldSx = {
 
 interface SetupShellProps {
   onBack?: () => void;
+  backLabel?: string;
   children: ReactNode;
   action?: ReactNode;
 }
 
-export function SetupShell({ onBack, children, action }: SetupShellProps) {
+export function SetupShell({ onBack, backLabel = "ย้อนกลับ", children, action }: SetupShellProps) {
   return (
     <Box sx={{
       minHeight: "100dvh",
       background: `linear-gradient(170deg, ${BG_TOP} 0%, ${BG_BOT} 100%)`,
       position: "relative",
-      overflowX: "hidden",
+      overflowX: "clip",
       display: "flex", flexDirection: "column",
     }}>
       <CSSParticles />
@@ -71,7 +72,7 @@ export function SetupShell({ onBack, children, action }: SetupShellProps) {
                 "&:hover": { backgroundColor: `${PRIMARY}12` },
               }}
             >
-              ย้อนกลับ
+              {backLabel}
             </Button>
           )}
         </Box>

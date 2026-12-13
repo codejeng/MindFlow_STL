@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useGame, isGameMaster, CHARACTERS, type Player } from "@/context/GameContext";
 import { LIFE_EVENT_CARD_COUNT } from "@/data/questions";
 import { isGuessCorrect, type DoorGuess } from "@/data/doors";
-import { finalRoundsLeft, finalTurnsLeft, pendingHelpers, type EndReason } from "@/data/finalPhase";
+import { FINAL_LAPS, pendingHelpers, type EndReason } from "@/data/finalPhase";
 import ClientOnly from "@/components/common/ClientOnly";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import PageTransition from "@/components/common/PageTransition";
@@ -47,7 +47,7 @@ function Play() {
     updateMissionProgress,
     recordChannelPlay,
     doors, passMissionGate, exitMaze,
-    turnNumber, finalPhaseStart, abilityHistory, channelHistory, endGame, recordWrongGuess,
+    finalPhaseStart, abilityHistory, channelHistory, endGame, recordWrongGuess,
   } = useGame();
 
   const [playState, setPlayState]         = usePersistedState<PlayState>("play.screen", "dashboard");
@@ -66,8 +66,7 @@ function Play() {
     .filter((p) => p !== undefined);
   const everyoneOut = players.every(isGameMaster);
   const isOver = ["ending", "coin_count", "result"].includes(playState);
-  const turnsLeft = finalPhaseStart === null ? null : finalTurnsLeft(finalPhaseStart, turnNumber, players.length);
-  const roundsLeft = finalPhaseStart === null ? null : finalRoundsLeft(finalPhaseStart, turnNumber, players.length);
+  const isFinal = finalPhaseStart !== null;
   const char = CHARACTERS.find((c) => c.id === currentPlayer?.characterId);
 
   const handleSelectChannel = (channelId: string) => {
@@ -115,9 +114,7 @@ function Play() {
 
   /** Moves to the next player, or to the ending once a closing condition is met. */
   const passTurn = (before: PlayState[]) => {
-    const lastFinalTurn = finalPhaseStart !== null && turnNumber > finalPhaseStart && turnsLeft !== null && turnsLeft <= 1;
     const reason: EndReason | null = everyoneOut ? "everyone-out"
-      : lastFinalTurn ? "rounds"
       : channelHistory.filter((c) => c.channel === "life-event").length >= LIFE_EVENT_CARD_COUNT ? "cards"
       : null;
     if (reason) endGame(reason);
@@ -196,10 +193,13 @@ function Play() {
     <PageTransition>
       <GameFrame topBar={!isOver && (
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 3 }}>
-          <Chip
-            label={`เทิร์น ${currentTurnIndex + 1} / ${turnOrder.length}`}
-            sx={{ backgroundColor: PRIMARY, color: "white", fontWeight: 600 }}
-          />
+          {/* These screens are about the turn that just ended, while the count is already on the next */}
+          {["assist_result", "final_phase_intro"].includes(playState) ? <span /> : (
+            <Chip
+              label={`เทิร์น ${currentTurnIndex + 1} / ${turnOrder.length}`}
+              sx={{ backgroundColor: PRIMARY, color: "white", fontWeight: 600 }}
+            />
+          )}
           <Button
             variant="outlined" color="error" size="small"
             startIcon={<StopCircleRoundedIcon />}
@@ -221,7 +221,8 @@ function Play() {
               onPlay={() => setPlayState("turn")}
               onMissionGate={() => handleSelectChannel("mission-gate")}
               onOpenMaster={openMaster}
-              roundsLeft={roundsLeft}
+              isFinal={isFinal}
+              onFinish={() => setConfirmFinish(true)}
               onScores={() => setPlayState("scores")}
               onHistory={() => setPlayState("history")}
             />
@@ -265,6 +266,7 @@ function Play() {
           {playState === "mission_update" && (
             <MissionUpdateScreen
               key="mission_update"
+              player={currentPlayer}
               coinNote={coinNote}
               onNext={() => {
                   setCoinNote(null);
@@ -304,13 +306,11 @@ function Play() {
           {playState === "assist_result" && assist && (
             <AssistResultScreen key="assist_result" result={assist} onNext={showNext} />
             )}
-          {playState === "game_master" && masterId && turnsLeft !== null && (
+          {playState === "game_master" && masterId && isFinal && (
             <GameMasterScreen
               key="game_master"
               masterId={masterId}
               players={orderedPlayers}
-              currentIndex={currentTurnIndex}
-              turnsLeft={turnsLeft}
               onSelectMaster={setMasterId}
               onDone={() => setPlayState("dashboard")}
             />
@@ -351,19 +351,26 @@ function Play() {
         </DialogTitle>
         <DialogContent>
           <Typography>
-            กด “การ์ดหมดแล้ว” เมื่อการ์ด Life Event บนกระดานหมด หรือ “หยุดเล่น” ถ้าอยากจบก่อนกำหนด
+            {isFinal
+              ? `กด “ครบ ${FINAL_LAPS} รอบแล้ว” เมื่อเดินรอบกระดานครบ ${FINAL_LAPS} รอบ หรือเลือกเหตุผลอื่นที่ทำให้เกมจบ`
+              : "กด “การ์ดหมดแล้ว” เมื่อการ์ด Life Event บนกระดานหมด หรือ “หยุดเล่น” ถ้าอยากจบก่อนกำหนด"}
           </Typography>
         </DialogContent>
-        <DialogActions sx={{ p: 2, gap: 1 }}>
+        <DialogActions sx={{ p: 2, gap: 1, flexWrap: "wrap" }} disableSpacing>
           <Button onClick={() => setConfirmFinish(false)} sx={{ color: "#7A6248" }}>
             ยกเลิก
           </Button>
           <Button variant="outlined" color="error" sx={{ borderRadius: "12px" }} onClick={() => handleEndGame("stopped")}>
             หยุดเล่น
           </Button>
-          <Button variant="contained" color="error" sx={{ borderRadius: "12px" }} onClick={() => handleEndGame("cards")}>
+          <Button variant={isFinal ? "outlined" : "contained"} color="error" sx={{ borderRadius: "12px" }} onClick={() => handleEndGame("cards")}>
             การ์ดหมดแล้ว
           </Button>
+          {isFinal && (
+            <Button fullWidth variant="contained" color="error" sx={{ borderRadius: "12px", py: 1.25 }} onClick={() => handleEndGame("laps")}>
+              ครบ {FINAL_LAPS} รอบแล้ว
+            </Button>
+          )}
         </DialogActions>
       </Dialog>
     </PageTransition>

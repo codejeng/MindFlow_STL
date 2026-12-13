@@ -47,12 +47,13 @@ export interface ChannelPlayRecord {
   success?: boolean;         // for challenge: did it succeed?
 }
 
-import type { DoorThemeId, GameDoor, TraitId } from "@/data/doors";
+import type { DoorProfile } from "@/data/doorProfile";
+import type { GameDoor } from "@/data/doors";
 import type { HintRecord } from "@/data/hints";
 import type { LogEntry, LogEvent } from "@/data/gameLog";
 import type { GrowthPlan, ScoreSheet } from "@/data/reflection";
 import {
-  ABILITY_USES_PER_ROUND, currentFinalRound, isRoundStart, settleAssists,
+  ABILITY_USES, isRefillTurn, settleAssists,
   type AbilityId, type AbilityRecord, type EndReason,
 } from "@/data/finalPhase";
 
@@ -64,9 +65,7 @@ export interface GameRoom {
 
 export interface PlayerExtras {
   id?: string;
-  traits?: TraitId[];
-  otherTrait?: string;
-  doorId?: DoorThemeId;
+  door?: DoorProfile;
 }
 
 export function makePlayerId(): string {
@@ -80,10 +79,8 @@ export interface Player {
   missions: PlayerMission[];     // 3 missions assigned at game start
   missionGatePassed: boolean;    // stays true, so the puzzle opens straight away next time
   exitedAt: number | null;       // when they left the maze; set means Game Master
-  abilityUsesLeft: number;       // Game Master uses left this round
-  traits: TraitId[];             // registration questionnaire answers
-  otherTrait?: string;           // free text for the "other" trait
-  doorId?: DoorThemeId;          // private identity door
+  abilityUsesLeft: number;       // Game Master uses left until the next refill
+  door?: DoorProfile;            // registration answers their private door is drawn from
 }
 
 export type GamePhase = "setup" | "ordering" | "playing" | "finished";
@@ -154,7 +151,7 @@ interface GameContextType extends GameState {
   // ── Mission system ──
   assignMissions:        (playerId: string, missions: PlayerMission[]) => void;
   updateMissionProgress: (playerId: string, missionType: MissionType, delta?: number) => void;
-  completeMissionGoals:  (playerId: string, missionType: MissionType, missionId?: string) => void;
+  completeMissionGoals:  (playerId: string, missionType: MissionType, missionId: string) => void;
   passMissionGate:       (playerId: string) => void;
   exitMaze:              (playerId: string) => void;
   addHint:               (hint: HintRecord) => void;
@@ -205,9 +202,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         missionGatePassed: false,
         exitedAt: null,
         abilityUsesLeft: 0,
-        traits: extras.traits ?? [],
-        otherTrait: extras.otherTrait,
-        doorId: extras.doorId,
+        door: extras.door,
       };
       return { ...prev, players: [...prev.players, newPlayer] };
     });
@@ -256,7 +251,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setState((prev) => {
       const count = prev.turnOrder.length;
       const turnNumber = prev.turnNumber + 1;
-      const refill = prev.finalPhaseStart !== null && isRoundStart(prev.finalPhaseStart, turnNumber, count);
+      const refill = prev.finalPhaseStart !== null && isRefillTurn(prev.finalPhaseStart, turnNumber, count);
       return {
         ...prev,
         currentTurnIndex: (prev.currentTurnIndex + 1) % count,
@@ -264,7 +259,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         // Whoever just played is still inside, or their help was settled in exitMaze
         abilityHistory: settleAssists(prev.abilityHistory, prev.turnOrder[prev.currentTurnIndex], "stayed"),
         players: refill
-          ? prev.players.map((p) => (isGameMaster(p) ? { ...p, abilityUsesLeft: ABILITY_USES_PER_ROUND } : p))
+          ? prev.players.map((p) => (isGameMaster(p) ? { ...p, abilityUsesLeft: ABILITY_USES } : p))
           : prev.players,
       };
     });
@@ -321,7 +316,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({
       ...prev,
       players: prev.players.map((p) => {
-        if (p.id !== playerId) return p;
+        if (p.id !== playerId || isGameMaster(p)) return p; // out of the maze, missions are over
         return {
           ...p,
           missions: p.missions.map((m) => ({
@@ -338,15 +333,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
   }, [setState]);
 
   // Heart Coins are kept on the board, so players tell the app when a goal was paid off
-  // or, for coin goals, when they hold enough.
-  const completeMissionGoals = useCallback((playerId: string, missionType: MissionType, missionId?: string) => {
+  // or, for coin goals, when they hold enough. Only the mission they tapped changes.
+  const completeMissionGoals = useCallback((playerId: string, missionType: MissionType, missionId: string) => {
     setState((prev) => ({
       ...prev,
       players: prev.players.map((p) =>
         p.id !== playerId ? p : {
           ...p,
           missions: p.missions.map((m) =>
-            missionId && m.missionId !== missionId ? m : {
+            m.missionId !== missionId ? m : {
               ...m,
               goals: m.goals.map((g) =>
                 g.type === missionType ? { ...g, progress: Math.max(g.progress, g.target) } : g
@@ -374,7 +369,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       abilityHistory: settleAssists(prev.abilityHistory, playerId, "helped"),
       players: prev.players.map((p) =>
         p.id === playerId && !isGameMaster(p)
-          ? { ...p, exitedAt: now, abilityUsesLeft: ABILITY_USES_PER_ROUND }
+          ? { ...p, exitedAt: now, abilityUsesLeft: ABILITY_USES }
           : p
       ),
     }));
@@ -388,10 +383,9 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setState((prev) => {
       const master = prev.players.find((p) => p.id === playerId);
       if (!master || !isGameMaster(master) || master.abilityUsesLeft <= 0 || prev.finalPhaseStart === null) return prev;
-      const round = currentFinalRound(prev.finalPhaseStart, prev.turnNumber, prev.turnOrder.length);
       return {
         ...prev,
-        abilityHistory: [...prev.abilityHistory, { playerId, ability, targetId, round, outcome: "pending", points: 0 }],
+        abilityHistory: [...prev.abilityHistory, { playerId, ability, targetId, outcome: "pending", points: 0 }],
         gameLog: logged(prev, playerId, { type: "ability", ability, targetId }),
         players: prev.players.map((p) =>
           p.id === playerId ? { ...p, abilityUsesLeft: p.abilityUsesLeft - 1 } : p

@@ -5,23 +5,26 @@ import { useRouter } from "next/navigation";
 import ClientOnly from "@/components/common/ClientOnly";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { useGame, makePlayerId, CHARACTERS } from "@/context/GameContext";
-import { pickIdentityDoor, buildGameDoors, makeRoomId, type DoorThemeId } from "@/data/doors";
+import { toProfile, type DoorProfile } from "@/data/doorProfile";
+import { buildGameDoors, makeRoomId } from "@/data/doors";
 import RoomStep from "./components/RoomStep";
-import RegisterStep, { type PlayerDraft } from "./components/RegisterStep";
+import RegisterStep, { REGISTER_PAGES, type PlayerDraft } from "./components/RegisterStep";
 import DoorRevealStep from "./components/DoorRevealStep";
 import HandoffStep from "./components/HandoffStep";
 import ReadyStep from "./components/ReadyStep";
 
 function emptyDraft(usedCharacterIds: string[]): PlayerDraft {
   const free = CHARACTERS.find((c) => !usedCharacterIds.includes(c.id)) ?? CHARACTERS[0];
-  return { name: "", characterId: free.id, traits: [], otherTrait: "" };
+  return { name: "", characterId: free.id, answers: {} };
 }
 
 type Step = "room" | "register" | "door" | "handoff" | "ready";
 
-interface PendingPlayer extends PlayerDraft {
+interface PendingPlayer {
   id: string;
-  doorId: DoorThemeId;
+  name: string;
+  characterId: string;
+  door: DoorProfile;
 }
 
 // ─── Pre-Game: create room → pass-the-phone registration → door reveal → ready ──
@@ -40,6 +43,7 @@ function Setup() {
   const [step, setStep]               = usePersistedState<Step>("setup.step", "room");
   const [playerCount, setPlayerCount] = usePersistedState("setup.playerCount", 4);
   const [index, setIndex]             = usePersistedState("setup.index", 0);
+  const [page, setPage]               = usePersistedState("setup.page", 0);
   const [draft, setDraft]             = usePersistedState<PlayerDraft>("setup.draft", () => emptyDraft([]));
   const [pending, setPending]         = usePersistedState<PendingPlayer | null>("setup.pending", null);
 
@@ -51,41 +55,43 @@ function Setup() {
     setPlayerCount(playerCount);
     setIndex(0);
     setDraft(emptyDraft([]));
+    setPage(0);
     setPending(null);
     setStep("register");
   };
 
+  const goToPage = (next: number) => { setPage(next); window.scrollTo(0, 0); };
+
+  const handleRegisterBack = () => {
+    if (page > 0) goToPage(page - 1);
+    else setStep(index === 0 ? "room" : "handoff");
+  };
+
   const handleRegisterNext = () => {
-    const usedDoors = players.map((p) => p.doorId).filter((d): d is DoorThemeId => !!d);
-    setPending({
-      ...draft,
-      name: draft.name.trim(),
-      otherTrait: draft.traits.includes("other") ? draft.otherTrait.trim() : "",
-      id: makePlayerId(),
-      doorId: pickIdentityDoor(draft.traits, usedDoors),
-    });
+    if (page < REGISTER_PAGES - 1) { goToPage(page + 1); return; }
+    const door = toProfile(draft.answers);
+    if (!door) return;
+    setPending({ id: makePlayerId(), name: draft.name.trim(), characterId: draft.characterId, door });
     setStep("door");
+    window.scrollTo(0, 0);
   };
 
   const handleDoorConfirm = () => {
     if (!pending) return;
-    addPlayer(pending.name, pending.characterId, {
-      id: pending.id,
-      traits: pending.traits,
-      otherTrait: pending.otherTrait || undefined,
-      doorId: pending.doorId,
-    });
+    addPlayer(pending.name, pending.characterId, { id: pending.id, door: pending.door });
 
-    const registered = [...players.map((p) => ({ id: p.id, doorId: p.doorId!, characterId: p.characterId })), pending];
+    const registered = [...players, pending];
     setPending(null);
+    // The next player must not find these answers in the form
+    setDraft(emptyDraft(registered.map((p) => p.characterId)));
+    setPage(0);
 
     if (index + 1 >= total) {
-      setDoors(buildGameDoors(registered.map((p) => ({ playerId: p.id, doorId: p.doorId }))));
+      setDoors(buildGameDoors(registered.flatMap((p) => (p.door ? [{ playerId: p.id, profile: p.door }] : []))));
       setTurnOrder(registered.map((p) => p.id));
       setStep("ready");
     } else {
       setIndex(index + 1);
-      setDraft(emptyDraft(registered.map((p) => p.characterId)));
       setStep("handoff");
     }
   };
@@ -98,7 +104,7 @@ function Setup() {
   return (
     <AnimatePresence mode="wait">
       <motion.div
-        key={`${step}-${index}`}
+        key={`${step}-${index}-${page}`}
         initial={{ opacity: 0, x: 24 }}
         animate={{ opacity: 1, x: 0 }}
         exit={{ opacity: 0, x: -24 }}
@@ -117,11 +123,12 @@ function Setup() {
           <RegisterStep
             index={index}
             total={total}
+            page={page}
             draft={draft}
             usedCharacterIds={players.map((p) => p.characterId)}
             usedNames={players.map((p) => p.name)}
             onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
-            onBack={() => setStep(index === 0 ? "room" : "handoff")}
+            onBack={handleRegisterBack}
             onNext={handleRegisterNext}
           />
         )}
@@ -129,9 +136,10 @@ function Setup() {
         {step === "door" && pending && (
           <DoorRevealStep
             playerName={pending.name}
-            doorId={pending.doorId}
+            door={pending.door}
             isLast={index + 1 >= total}
             onConfirm={handleDoorConfirm}
+            onEdit={() => setStep("register")}
           />
         )}
 

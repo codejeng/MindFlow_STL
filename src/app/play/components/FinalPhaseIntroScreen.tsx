@@ -6,7 +6,7 @@ import ArrowForwardRoundedIcon from "@mui/icons-material/ArrowForwardRounded";
 import HourglassTopRoundedIcon from "@mui/icons-material/HourglassTopRounded";
 import ActionButton from "@/components/common/ActionButton";
 import { CastleArt } from "@/components/common/StoryArt";
-import { FINAL_ROUNDS } from "@/data/finalPhase";
+import { FINAL_LAPS } from "@/data/finalPhase";
 import { Screen, cardSx, HEADING, TEXT, ACCENT, GOLD_TEXT } from "@/components/common/GameUI";
 
 /** Shown once, right after the first player leaves the maze. */
@@ -33,9 +33,12 @@ export default function FinalPhaseIntroScreen({ onNext }: { onNext: () => void }
         }}>
           <HourglassTopRoundedIcon sx={{ fontSize: "2rem", color: "#C98F1E" }} />
           <Typography sx={{ fontWeight: 800, fontSize: "0.98rem", lineHeight: 1.5, textAlign: "left" }}>
-            ผู้เล่นที่ยังอยู่ในเขาวงกต<br />มีเวลาอีก {FINAL_ROUNDS} รอบเกม
+            ผู้เล่นที่ยังอยู่ในเขาวงกต<br />เดินได้อีก {FINAL_LAPS} รอบกระดาน
           </Typography>
         </Box>
+        <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.88rem", lineHeight: 1.6, mt: 1.25 }}>
+          นับรอบบนกระดานเอง เมื่อเดินครบแล้วให้กดจบเกม
+        </Typography>
       </Box>
 
       <ActionButton tone="gold" onClick={onNext} endIcon={<ArrowForwardRoundedIcon />}>เริ่มช่วยเพื่อนกัน!</ActionButton>

@@ -8,7 +8,7 @@ import SignpostRoundedIcon from "@mui/icons-material/SignpostRounded";
 import StyleRoundedIcon from "@mui/icons-material/StyleRounded";
 import ActionButton from "@/components/common/ActionButton";
 import { isGameMaster, useGame, type Player } from "@/context/GameContext";
-import { ABILITY_USES_PER_ROUND, ASSIST_POINTS, hasTurnLeft, type AbilityId } from "@/data/finalPhase";
+import { ABILITY_USES, ASSIST_POINTS, type AbilityId } from "@/data/finalPhase";
 import AbilityHistory from "./AbilityHistory";
 import { Screen, ScreenHeader, PlayerAvatar, CrownIcon, cardSx, PRIMARY, GOLD, GOLD_TEXT, HEADING, TEXT, MUTED } from "@/components/common/GameUI";
 
@@ -28,13 +28,11 @@ const ABILITIES: { id: AbilityId; name: string; detail: string; icon: ReactNode;
 interface GameMasterScreenProps {
   masterId: string;
   players: Player[];          // in turn order
-  currentIndex: number;       // whose turn it is
-  turnsLeft: number;
   onSelectMaster: (playerId: string) => void;
   onDone: () => void;
 }
 
-export default function GameMasterScreen({ masterId, players, currentIndex, turnsLeft, onSelectMaster, onDone }: GameMasterScreenProps) {
+export default function GameMasterScreen({ masterId, players, onSelectMaster, onDone }: GameMasterScreenProps) {
   const { spendAbility, abilityHistory } = useGame();
   const [ability, setAbility] = useState<AbilityId | null>(null);
   const [targetId, setTargetId] = useState<string | null>(null);
@@ -46,10 +44,8 @@ export default function GameMasterScreen({ masterId, players, currentIndex, turn
   if (!master) return null;
 
   const left = master.abilityUsesLeft;
-  const friends = players
-    .map((p, i) => ({ player: p, canHelp: hasTurnLeft((i - currentIndex + players.length) % players.length, turnsLeft) }))
-    .filter((f) => !isGameMaster(f.player));
-  const target = friends.find((f) => f.player.id === targetId)?.player;
+  const friends = players.filter((p) => !isGameMaster(p));
+  const target = friends.find((p) => p.id === targetId);
   const chosen = ABILITIES.find((a) => a.id === ability);
   const myHistory = abilityHistory.filter((r) => r.playerId === master.id);
 
@@ -91,11 +87,11 @@ export default function GameMasterScreen({ masterId, players, currentIndex, turn
 
       <Box sx={{ ...cardSx, p: 2, display: "flex", alignItems: "center", gap: 2, mb: 1.5 }}>
         <Typography sx={{ flex: 1, color: TEXT, fontWeight: 600, fontSize: "0.92rem", lineHeight: 1.6 }}>
-          เลือกความสามารถเพื่อช่วยเพื่อน<br />(ใช้ได้ {ABILITY_USES_PER_ROUND} ครั้งต่อรอบ)
+          เลือกความสามารถเพื่อช่วยเพื่อน<br />(ใช้ได้ {ABILITY_USES} ครั้ง จนกว่าทุกคนจะเล่นครบคนละตา)
         </Typography>
         <Box sx={{ px: 2, py: 0.75, borderRadius: "16px", textAlign: "center", backgroundColor: "#FFF8E4", border: "1.5px solid #F0D6A0" }}>
           <Typography sx={{ color: GOLD_TEXT, fontWeight: 700, fontSize: "0.75rem" }}>ครั้งที่เหลือ</Typography>
-          <Typography sx={{ color: HEADING, fontWeight: 900, fontSize: "1.35rem", lineHeight: 1.2, whiteSpace: "nowrap" }}>{left} / {ABILITY_USES_PER_ROUND}</Typography>
+          <Typography sx={{ color: HEADING, fontWeight: 900, fontSize: "1.35rem", lineHeight: 1.2, whiteSpace: "nowrap" }}>{left} / {ABILITY_USES}</Typography>
         </Box>
       </Box>
 
@@ -127,7 +123,7 @@ export default function GameMasterScreen({ masterId, players, currentIndex, turn
 
       {left === 0 && (
         <Typography sx={{ color: TEXT, fontWeight: 600, fontSize: "0.85rem", textAlign: "center", mt: 1.25 }}>
-          {turnsLeft > players.length ? "ใช้ครบแล้ว จะได้สิทธิ์ใหม่เมื่อขึ้นรอบถัดไป" : "ใช้ครบแล้ว และนี่คือรอบสุดท้าย"}
+          ใช้ครบแล้ว จะได้สิทธิ์ใหม่เมื่อทุกคนเล่นครบคนละตา
         </Typography>
       )}
 
@@ -135,20 +131,19 @@ export default function GameMasterScreen({ masterId, players, currentIndex, turn
         <Box sx={{ mt: 2 }}>
           <Typography sx={{ color: HEADING, fontWeight: 800, fontSize: "0.95rem", mb: 0.75 }}>ช่วยใคร</Typography>
           <Box role="radiogroup" aria-label="ช่วยใคร" sx={{ display: "grid", gridTemplateColumns: `repeat(${Math.max(friends.length, 3)}, 1fr)`, gap: 0.75 }}>
-            {friends.map(({ player: p, canHelp }) => {
+            {friends.map((p) => {
               const selected = targetId === p.id;
               return (
                 <ButtonBase
-                  key={p.id} role="radio" aria-checked={selected} disabled={!canHelp} onClick={() => setTargetId(p.id)}
+                  key={p.id} role="radio" aria-checked={selected} onClick={() => setTargetId(p.id)}
                   sx={{
-                    flexDirection: "column", py: 1, px: 0.5, borderRadius: "18px", minWidth: 0, opacity: canHelp ? 1 : 0.5,
+                    flexDirection: "column", py: 1, px: 0.5, borderRadius: "18px", minWidth: 0,
                     backgroundColor: selected ? `${PRIMARY}14` : "#FFFFFF",
                     border: `2px solid ${selected ? PRIMARY : "rgba(180,155,120,0.22)"}`,
                   }}
                 >
                   <PlayerAvatar player={p} size={38} />
                   <Typography noWrap sx={{ color: HEADING, fontWeight: 800, fontSize: "0.82rem", maxWidth: "100%", mt: 0.5 }}>{p.name}</Typography>
-                  {!canHelp && <Typography sx={{ color: MUTED, fontWeight: 700, fontSize: "0.7rem" }}>หมดตาแล้ว</Typography>}
                 </ButtonBase>
               );
             })}

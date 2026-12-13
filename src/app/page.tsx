@@ -1,10 +1,10 @@
 "use client";
-import { Box, Typography, Button, CircularProgress, Avatar, Menu, MenuItem } from "@mui/material";
+import { Box, Typography, Button, ButtonBase, CircularProgress, Avatar, Menu, MenuItem } from "@mui/material";
 import Image from "next/image";
-import { motion } from "framer-motion";
+import { MotionConfig, motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import SportsEsportsRoundedIcon from "@mui/icons-material/SportsEsportsRounded";
 import ForumRoundedIcon from "@mui/icons-material/ForumRounded";
@@ -14,13 +14,13 @@ import PersonOutlineRoundedIcon from "@mui/icons-material/PersonOutlineRounded";
 import ImportContactsRoundedIcon from "@mui/icons-material/ImportContactsRounded";
 import FeedbackFAB from "@/components/common/FeedbackFAB";
 import ResumeGameButton from "@/components/common/ResumeGameButton";
-import { LARGE_TABLET, Split, tabletCenter } from "@/components/common/GameFrame";
-import CSSParticles from "@/components/common/CSSParticles";
+import { Split, tabletCenter, tabletScale } from "@/components/common/GameFrame";
+import ActionButton from "@/components/common/ActionButton";
+import HomeArt from "@/components/common/HomeArt";
+import StorySky from "@/components/common/StorySky";
 
 const PRIMARY = "#4E7B5E"; // Old brand green
-const ACCENT  = "#CF6B3E"; // Warm orange accent
-const BG_TOP  = "#FDFBF7"; // Return to warm cream for pastel theme
-const BG_BOT  = "#F5EFE6";
+const SKY     = "linear-gradient(180deg, #DDF3EE 0%, #FDF3E4 46%, #FBE3DD 100%)"; // same as the first story scene
 
 export default function Home() {
   const router = useRouter();
@@ -30,22 +30,22 @@ export default function Home() {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
 
   return (
-    <Box sx={{
-      minHeight: "100vh",
-      background: `linear-gradient(170deg, ${BG_TOP} 0%, ${BG_BOT} 100%)`,
+    <MotionConfig reducedMotion="user">
+      <Box sx={{
+      minHeight: "100dvh",
       display: "flex",
       flexDirection: "column",
       alignItems: "center",
       position: "relative",
       overflowX: "hidden",
-    }}>
+      }}>
 
-      <CSSParticles />
+        <StorySky background={SKY} />
 
-      {/* ── Top right: Auth ── */}
-      <Box sx={{ position: "absolute", top: 18, right: 18, zIndex: 10 }}>
-        {loading ? (
-          <CircularProgress size={20} sx={{ color: PRIMARY }} />
+        {/* ── Top right: Auth ── */}
+        <Box sx={{ position: "absolute", top: 18, right: 18, zIndex: 10 }}>
+          {loading ? (
+            <CircularProgress size={20} sx={{ color: PRIMARY }} />
         ) : user ? (
           <>
             <Avatar onClick={(e) => setAnchorEl(e.currentTarget)}
@@ -78,164 +78,63 @@ export default function Home() {
             เข้าสู่ระบบ
           </Button>
         )}
-      </Box>
+        </Box>
 
-      {/* ── Main content ── */}
-      <Box sx={{
-        width: "100%", maxWidth: 400,
-        px: 3, pt: 5, pb: 12, ...tabletCenter,
-        [LARGE_TABLET]: { zoom: 1.4 },
-      }}>
-
-        <Split left={<>
-          {/* Logo */}
-          <Box component={motion.div}
-          initial={{ opacity: 0, scale: 0.85 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.55, type: "spring", stiffness: 180 }}
-          sx={{ mb: -4, textAlign: "center" }}>
-            <Image src="/images/logo.png" alt="Mindflow" width={260} height={260}
-            style={{ objectFit: "contain" }} priority />
-          </Box>
-
-          {/* Subtitle */}
-          <Box component={motion.div}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-          transition={{ duration: 0.55, delay: 0.22 }}
-          sx={{ textAlign: "center", mb: 4, px: 1 }}>
-            <Typography sx={{ color: "#D1868B", fontSize: "1.15rem", lineHeight: 1.4, fontWeight: 800, mb: 1 }}>
-              The Path to Understanding Ecosystem
-            </Typography>
-            <Typography sx={{ color: "#7A6248", fontSize: "1rem", lineHeight: 1.6, fontWeight: 400 }}>
-              ที่สร้างโอกาสให้เด็กและเยาวชน
-            </Typography>
-            <Typography sx={{ color: "#7A6248", fontSize: "1rem", lineHeight: 1.6, fontWeight: 400 }}>
-              ผ่านจุดเริ่มต้นเล็กๆ จากการเล่น
-            </Typography>
-          </Box>
-
-          {/* Hero Image */}
-          <Box component={motion.div}
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.3 }}
-          sx={{
-            width: "100%",
-            maxWidth: 380,
-            mx: "auto",
-            mb: 5,
-            px: 1,
-            display: "flex",
-            justifyContent: "center",
-          }}
-        >
-            <Image
-            src="/images/hero-board.png"
-            alt="Mindflow Board Game"
-            width={1024}
-            height={736}
-            style={{ 
-              objectFit: "contain", 
-              width: "100%", 
-              height: "auto",
-              borderRadius: "16px",
-              boxShadow: "0 12px 35px rgba(100,70,30,0.12)",
+        {/* ── Main content ── */}
+        <Box sx={{
+        width: "100%", maxWidth: 440, position: "relative", zIndex: 1,
+        px: 2.5, pt: { xs: 7.5, sm: 3 }, pb: 11, ...tabletCenter, ...tabletScale,
+        }}>
+          <Split left={<HomeArt />} right={
+            <Box
+            component={motion.div} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.25 }}
+            sx={{
+              position: "relative", mt: 1.5, px: 2.5, pt: 1, pb: 2.5, borderRadius: "32px", textAlign: "center",
+              backgroundColor: "rgba(255,255,255,0.88)", border: "1px solid rgba(180,155,120,0.18)", boxShadow: "0 8px 32px rgba(100,70,30,0.12)",
             }}
-            priority
-          />
-          </Box>
+          >
+              <Image src="/images/logo.png" alt="Mindflow" width={190} height={190} priority style={{ objectFit: "contain", margin: "-28px 0 -34px" }} />
+              <Typography component="h1" sx={{ color: "#B8606A", fontSize: "1.05rem", lineHeight: 1.4, fontWeight: 800 }}>
+                The Path to Understanding Ecosystem
+              </Typography>
+              <Typography sx={{ color: "#7A6248", fontSize: "0.95rem", lineHeight: 1.6, mt: 0.25, mb: 2 }}>
+                สร้างโอกาสให้เด็กและเยาวชน<br />ผ่านจุดเริ่มต้นเล็ก ๆ จากการเล่น
+              </Typography>
 
-        </>} right={
-          <Box component={motion.div}
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.42 }}
-          sx={{ width: "100%", display: "flex", flexDirection: "column", gap: 2, position: "relative", zIndex: 5 }}>
-
-            <ResumeGameButton />
-
-            {/* เล่นเกม */}
-            <Button variant="contained" fullWidth size="large"
-            onClick={() => { setSetupStep("room"); router.push("/setup"); }}
-            component={motion.button}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
-            startIcon={<SportsEsportsRoundedIcon sx={{ fontSize: "1.4rem !important" }} />}
-            endIcon={<ChevronRightRoundedIcon sx={{ fontSize: "1.5rem !important", opacity: 0.85 }} />}
-            sx={{
-              py: 2, px: 3, borderRadius: "20px",
-              fontSize: "1.1rem", fontWeight: 800, textTransform: "none",
-              justifyContent: "space-between",
-              background: `linear-gradient(135deg, ${PRIMARY} 0%, #7AA880 100%)`,
-              color: "#FFFFFF",
-              boxShadow: `0 8px 30px rgba(78,123,94,0.35)`,
-              border: "1px solid rgba(255,255,255,0.25)",
-              letterSpacing: "0.02em",
-              "& .MuiButton-startIcon": { mr: 1.5, ml: 0, color: "#FFFFFF" },
-              "& .MuiButton-endIcon": { ml: "auto", color: "#FFFFFF" },
-              "&:hover": { 
-                background: `linear-gradient(135deg, #3C634A 0%, ${PRIMARY} 100%)`,
-                boxShadow: `0 10px 35px rgba(78,123,94,0.45)`,
-              },
-            }}>
-              เล่นเกม
-            </Button>
-
-            {/* วิธีการเล่น */}
-            <Button variant="contained" fullWidth size="large"
-            onClick={() => router.push("/guide")}
-            component={motion.button}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
-            startIcon={<ImportContactsRoundedIcon sx={{ fontSize: "1.4rem !important" }} />}
-            endIcon={<ChevronRightRoundedIcon sx={{ fontSize: "1.5rem !important", opacity: 0.7 }} />}
-            sx={{
-              py: 2, px: 3, borderRadius: "20px",
-              fontSize: "1.1rem", fontWeight: 800, textTransform: "none",
-              justifyContent: "space-between",
-              background: "rgba(255,255,255,0.9)",
-              color: "#5A4A36",
-              boxShadow: "0 6px 20px rgba(0,0,0,0.06)",
-              border: "1px solid rgba(180,155,120,0.18)",
-              letterSpacing: "0.02em",
-              "& .MuiButton-startIcon": { mr: 1.5, ml: 0, color: "#A88D6F" },
-              "& .MuiButton-endIcon": { ml: "auto", color: "#A88D6F" },
-              "&:hover": { background: "#FFFFFF", boxShadow: "0 8px 25px rgba(0,0,0,0.09)" },
-            }}>
-              วิธีการเล่น
-            </Button>
-
-            {/* ปรึกษาผู้เชี่ยวชาญ */}
-            <Button variant="contained" fullWidth size="large"
-            onClick={() => router.push("/consult")}
-            component={motion.button}
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
-            startIcon={<ForumRoundedIcon sx={{ fontSize: "1.4rem !important" }} />}
-            endIcon={<ChevronRightRoundedIcon sx={{ fontSize: "1.5rem !important", opacity: 0.85 }} />}
-            sx={{
-              py: 2, px: 3, borderRadius: "20px",
-              fontSize: "1.1rem", fontWeight: 800, textTransform: "none",
-              justifyContent: "space-between",
-              background: `linear-gradient(135deg, ${ACCENT} 0%, #E08A63 100%)`,
-              color: "#FFFFFF",
-              boxShadow: `0 8px 30px rgba(207,107,62,0.35)`,
-              border: "1px solid rgba(255,255,255,0.6)",
-              letterSpacing: "0.02em",
-              "& .MuiButton-startIcon": { mr: 1.5, ml: 0, color: "#FFFFFF" },
-              "& .MuiButton-endIcon": { ml: "auto", color: "#FFFFFF" },
-              "&:hover": { 
-                background: `linear-gradient(135deg, #B5582F 0%, ${ACCENT} 100%)`,
-                boxShadow: `0 10px 35px rgba(207,107,62,0.45)`,
-              },
-            }}>
-              ปรึกษาผู้เชี่ยวชาญ
-            </Button>
-          </Box>
+              <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
+                <ResumeGameButton />
+                <ActionButton
+                onClick={() => { setSetupStep("room"); router.push("/setup"); }}
+                startIcon={<SportsEsportsRoundedIcon />} endIcon={<ChevronRightRoundedIcon />}
+              >
+                  เล่นเกม
+                </ActionButton>
+                <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.25 }}>
+                  <LinkTile icon={<ImportContactsRoundedIcon />} label="วิธีการเล่น" bg="#E2F4EE" color="#2F7F73" onClick={() => router.push("/guide")} />
+                  <LinkTile icon={<ForumRoundedIcon />} label="ปรึกษาผู้เชี่ยวชาญ" bg="#FDE9DF" color="#B5582F" onClick={() => router.push("/consult")} />
+                </Box>
+              </Box>
+            </Box>
         } />
-      </Box>
+        </Box>
 
-      <FeedbackFAB />
-    </Box>
+        <FeedbackFAB />
+      </Box>
+    </MotionConfig>
+  );
+}
+
+interface LinkTileProps { icon: ReactNode; label: string; bg: string; color: string; onClick: () => void }
+
+function LinkTile({ icon, label, bg, color, onClick }: LinkTileProps) {
+  return (
+    <ButtonBase onClick={onClick} sx={{
+      flexDirection: "column", gap: 0.5, px: 0.5, py: 1.5, borderRadius: "20px", backgroundColor: bg, fontFamily: "inherit",
+      color: "#2C2218", fontWeight: 800, fontSize: "0.92rem", lineHeight: 1.4, transition: "transform 0.15s",
+      "&:hover": { transform: "translateY(-2px)" }, "&:active": { transform: "scale(0.97)" }, "&:focus-visible": { outline: `3px solid ${color}88` },
+      "& svg": { color, fontSize: 30 },
+    }}>
+      {icon}{label}
+    </ButtonBase>
   );
 }

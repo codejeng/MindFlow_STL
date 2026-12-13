@@ -12,8 +12,8 @@ import CSSParticles from "@/components/common/CSSParticles";
 
 const TABLET = "@media (min-width: 740px) and (min-height: 900px)";
 const TALL_TABLET = "@media (min-width: 800px) and (min-height: 1080px)";
-export const LARGE_TABLET = "@media (min-width: 1000px) and (min-height: 1200px)";
-const SIDEWAYS = "@media (min-width: 900px) and (max-height: 899px)";
+const LARGE_TABLET = "@media (min-width: 1000px) and (min-height: 1200px)";
+export const SIDEWAYS = "@media (min-width: 900px) and (max-height: 899px)";
 const ANY_TABLET = "@media (min-width: 740px) and (min-height: 600px)";
 
 export const COLUMN = 600;
@@ -27,10 +27,13 @@ export const tabletScale = {
 /** Centres a short screen on a tablet instead of leaving the lower half empty. */
 export const tabletCenter = { [ANY_TABLET]: { my: "auto" } } as const;
 
-interface SplitProps { left: ReactNode; right: ReactNode; align?: "center" | "start" }
+interface SplitProps { left: ReactNode; right: ReactNode; align?: "center" | "start"; followLeft?: boolean }
 
-/** Two halves of a long screen: stacked as usual, or side by side on a sideways tablet. */
-export function Split({ left, right, align = "center" }: SplitProps) {
+/**
+ * Two halves of a long screen: stacked as usual, or side by side on a sideways tablet,
+ * where `followLeft` keeps the left half in view while the right one scrolls.
+ */
+export function Split({ left, right, align = "center", followLeft = false }: SplitProps) {
   return (
     <Box sx={{
       [SIDEWAYS]: {
@@ -39,7 +42,7 @@ export function Split({ left, right, align = "center" }: SplitProps) {
         display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", columnGap: 3, alignItems: align,
       },
     }}>
-      <Box>{left}</Box>
+      <Box sx={followLeft ? { [SIDEWAYS]: { position: "sticky", top: 24 } } : undefined}>{left}</Box>
       <Box>{right}</Box>
     </Box>
   );
