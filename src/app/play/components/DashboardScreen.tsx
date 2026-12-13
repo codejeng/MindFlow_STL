@@ -15,13 +15,13 @@ import { isGameMaster, useGame, type Player } from "@/context/GameContext";
 import { FINAL_LAPS, supportPoints } from "@/data/finalPhase";
 import { Screen, PlayerAvatar, CrownIcon, cardSx, PRIMARY, ACCENT, GOLD_TEXT, HEADING, TEXT, MUTED } from "@/components/common/GameUI";
 import { Split } from "@/components/common/GameFrame";
-import { missionsDone } from "@/data/missions";
 
 interface DashboardScreenProps {
   players: Player[];          // in turn order
   currentPlayer: Player;
   isFinal: boolean;        // someone has left the maze
   onFinish: () => void;    // the group says the laps are done
+  onRoll: () => void;
   onPlay: () => void;         // pick the space they landed on
   onMissionGate: () => void;
   onOpenMaster: (playerId: string) => void;
@@ -30,7 +30,7 @@ interface DashboardScreenProps {
 }
 
 export default function DashboardScreen(props: DashboardScreenProps) {
-  const { players, currentPlayer, isFinal, onFinish, onPlay, onMissionGate, onOpenMaster, onScores, onHistory } = props;
+  const { players, currentPlayer, isFinal, onFinish, onRoll, onPlay, onMissionGate, onOpenMaster, onScores, onHistory } = props;
   const { abilityHistory } = useGame();
   const masters = players.filter(isGameMaster);
   const currentIsMaster = isGameMaster(currentPlayer);
@@ -95,7 +95,7 @@ export default function DashboardScreen(props: DashboardScreenProps) {
                   </ButtonBase>
                 ) : (
                   <Typography sx={{ color: MUTED, fontWeight: 600, fontSize: "0.82rem", whiteSpace: "nowrap" }}>
-                    {p.missionGatePassed ? "ผ่านภารกิจแล้ว" : `ภารกิจ ${missionsDone(p.missions)}/${p.missions.length}`}
+                    {p.missionGatePassed ? "ผ่านภารกิจแล้ว" : "อยู่ในเขาวงกต"}
                   </Typography>
                 )}
               </Box>
@@ -105,7 +105,13 @@ export default function DashboardScreen(props: DashboardScreenProps) {
         </Box>
 
         <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25, mt: 2 }}>
-          <ActionButton onClick={onPlay} startIcon={<CasinoRoundedIcon />}>เลือกช่องที่ตก</ActionButton>
+          <ActionButton onClick={onRoll} startIcon={<CasinoRoundedIcon />}>ทอยลูกเต๋า</ActionButton>
+          <Button
+            fullWidth variant="outlined" onClick={onPlay}
+            sx={{ py: 1.25, borderRadius: "18px", borderWidth: 2, borderColor: `${PRIMARY}66`, color: PRIMARY, fontWeight: 800, fontSize: "0.98rem", textTransform: "none" }}
+          >
+            เลือกช่องที่ตก
+          </Button>
           {isFinal ? (<>
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" }, gap: 1 }}>
               <Tile icon={<CrownIcon />} label="ใช้ความสามารถ" note="Game Master" bg="#FBDDDA" color="#B4534F"

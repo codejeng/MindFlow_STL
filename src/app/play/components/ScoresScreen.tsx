@@ -18,7 +18,6 @@ export default function ScoresScreen({ players, onBack }: { players: Player[]; o
       <Box sx={{ ...cardSx, mb: 2 }}>
         <Box component="ul" sx={{ listStyle: "none", m: 0, p: 0, display: "flex", flexDirection: "column", gap: 1.25 }}>
           {players.map((p) => {
-            const done = p.missions.filter((m) => m.goals.every((g) => g.progress >= g.target)).length;
             const master = isGameMaster(p);
             return (
               <Box component="li" key={p.id} sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
@@ -26,7 +25,7 @@ export default function ScoresScreen({ players, onBack }: { players: Player[]; o
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography noWrap sx={{ color: HEADING, fontWeight: 800, fontSize: "0.95rem", lineHeight: 1.4 }}>{p.name}</Typography>
                   <Typography sx={{ color: master ? PRIMARY : TEXT, fontWeight: 600, fontSize: "0.82rem", lineHeight: 1.4 }}>
-                    {master ? "Game Master" : p.missionGatePassed ? "ผ่าน Mission Gate แล้ว" : `ภารกิจสำเร็จ ${done}/${p.missions.length}`}
+                    {master ? "Game Master" : p.missionGatePassed ? "ผ่านภารกิจแล้ว" : "อยู่ในเขาวงกต"}
                   </Typography>
                 </Box>
                 <Typography sx={{ display: "flex", alignItems: "center", gap: 0.5, color: master ? HEADING : MUTED, fontWeight: 800, fontSize: "1.05rem" }}>

@@ -22,22 +22,6 @@ export const CHARACTERS: CharacterDef[] = [
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type MissionType = "life-event" | "challenge" | "good-moments" | "coin";
-
-// ─── Mission Types ────────────────────────────────────────────────────────────
-
-export interface MissionGoalProgress {
-  type: MissionType;
-  target: number;
-  progress: number;
-}
-
-export interface PlayerMission {
-  missionId: string;
-  label: string;
-  goals: MissionGoalProgress[];
-}
-
 // ─── Channel Play Record ──────────────────────────────────────────────────────
 
 export interface ChannelPlayRecord {
@@ -76,8 +60,7 @@ export interface Player {
   id: string;
   name: string;
   characterId: string;
-  missions: PlayerMission[];     // 3 missions assigned at game start
-  missionGatePassed: boolean;    // stays true, so the puzzle opens straight away next time
+  missionGatePassed: boolean;    // they said their mission cards are done; stays true, so the puzzle opens straight away next time
   exitedAt: number | null;       // when they left the maze; set means Game Master
   abilityUsesLeft: number;       // Game Master uses left until the next refill
   door?: DoorProfile;            // registration answers their private door is drawn from
@@ -148,16 +131,11 @@ interface GameContextType extends GameState {
   setFinalCoins:     (coins: Record<string, number>) => void;
   finishGame:        () => void;
   resetGame:         () => void;
-  // ── Mission system ──
-  assignMissions:        (playerId: string, missions: PlayerMission[]) => void;
-  updateMissionProgress: (playerId: string, missionType: MissionType, delta?: number) => void;
-  completeMissionGoals:  (playerId: string, missionType: MissionType, missionId: string) => void;
+  // ── Mission Gate and Final Phase ──
   passMissionGate:       (playerId: string) => void;
   exitMaze:              (playerId: string) => void;
   addHint:               (hint: HintRecord) => void;
   spendAbility:          (playerId: string, ability: AbilityId, targetId: string) => void;
-  getPlayerMissions:     (playerId: string) => PlayerMission[];
-  checkAllMissionsComplete: (playerId: string) => boolean;
   recordChannelPlay:     (record: ChannelPlayRecord) => void;
   // ── Reflection ──
   saveScoreSheet:        (sheet: ScoreSheet) => void;
@@ -198,7 +176,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
         id: extras.id ?? makePlayerId(),
         name,
         characterId: char.id,
-        missions: [],
         missionGatePassed: false,
         exitedAt: null,
         abilityUsesLeft: 0,
@@ -301,57 +278,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   // Also forgets which screen every page was on
   const resetGame = useCallback(() => clearPersistedState(), []);
 
-  // ── Mission System Functions ──────────────────────────────────────────────
-
-  const assignMissions = useCallback((playerId: string, missions: PlayerMission[]) => {
-    setState((prev) => ({
-      ...prev,
-      players: prev.players.map((p) =>
-        p.id === playerId ? { ...p, missions } : p
-      ),
-    }));
-  }, [setState]);
-
-  const updateMissionProgress = useCallback((playerId: string, missionType: MissionType, delta: number = 1) => {
-    setState((prev) => ({
-      ...prev,
-      players: prev.players.map((p) => {
-        if (p.id !== playerId || isGameMaster(p)) return p; // out of the maze, missions are over
-        return {
-          ...p,
-          missions: p.missions.map((m) => ({
-            ...m,
-            goals: m.goals.map((g) =>
-              g.type === missionType
-                ? { ...g, progress: Math.max(0, g.progress + delta) }
-                : g
-            ),
-          })),
-        };
-      }),
-    }));
-  }, [setState]);
-
-  // Heart Coins are kept on the board, so players tell the app when a goal was paid off
-  // or, for coin goals, when they hold enough. Only the mission they tapped changes.
-  const completeMissionGoals = useCallback((playerId: string, missionType: MissionType, missionId: string) => {
-    setState((prev) => ({
-      ...prev,
-      players: prev.players.map((p) =>
-        p.id !== playerId ? p : {
-          ...p,
-          missions: p.missions.map((m) =>
-            m.missionId !== missionId ? m : {
-              ...m,
-              goals: m.goals.map((g) =>
-                g.type === missionType ? { ...g, progress: Math.max(g.progress, g.target) } : g
-              ),
-            }
-          ),
-        }
-      ),
-    }));
-  }, [setState]);
+  // ── Mission Gate and Final Phase ──────────────────────────────────────────
 
   const passMissionGate = useCallback((playerId: string) => {
     setState((prev) => ({
@@ -394,19 +321,6 @@ export function GameProvider({ children }: { children: ReactNode }) {
     });
   }, [setState]);
 
-  const getPlayerMissions = useCallback((playerId: string): PlayerMission[] => {
-    const player = state.players.find((p) => p.id === playerId);
-    return player?.missions ?? [];
-  }, [state.players]);
-
-  const checkAllMissionsComplete = useCallback((playerId: string): boolean => {
-    const player = state.players.find((p) => p.id === playerId);
-    if (!player || player.missions.length === 0) return false;
-    return player.missions.every((m) =>
-      m.goals.every((g) => g.progress >= g.target)
-    );
-  }, [state.players]);
-
   const recordChannelPlay = useCallback((record: ChannelPlayRecord) => {
     setState((prev) => ({
       ...prev,
@@ -438,15 +352,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
       setGamePhase, setTimeLimit, setGameStartTime,
       nextTurn, prevTurn, getCurrentPlayer,
       endGame, recordWrongGuess, setFinalCoins, finishGame, resetGame,
-      assignMissions,
-      updateMissionProgress,
-      completeMissionGoals,
       passMissionGate,
       exitMaze,
       addHint,
       spendAbility,
-      getPlayerMissions,
-      checkAllMissionsComplete,
       recordChannelPlay,
       saveScoreSheet,
       saveGrowthPlan,

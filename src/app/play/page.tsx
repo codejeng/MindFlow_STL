@@ -24,15 +24,16 @@ import EndingScreen from "./components/EndingScreen";
 import CoinCountScreen from "./components/CoinCountScreen";
 import ResultScreen from "./components/ResultScreen";
 import GameMasterScreen from "./components/GameMasterScreen";
+import DiceScreen from "./components/DiceScreen";
 import TurnStartScreen from "./components/TurnStartScreen";
-import MissionUpdateScreen, { type CoinNote } from "./components/MissionUpdateScreen";
+import TurnEndScreen, { type CoinNote } from "./components/TurnEndScreen";
 import StopCircleRoundedIcon from "@mui/icons-material/StopCircleRounded";
 import LifeEventActionScreen from "./components/LifeEventActionScreen";
 import GoodMomentActionScreen from "./components/GoodMomentActionScreen";
 import ChallengeMomentActionScreen from "./components/ChallengeMomentActionScreen";
 
 type PlayState =
-  | "dashboard" | "turn" | "life_event_action" | "good_moment_action" | "challenge_moment_action" | "mission_update"
+  | "dashboard" | "dice" | "turn" | "life_event_action" | "good_moment_action" | "challenge_moment_action" | "turn_end"
   | "mission_gate" | "door_puzzle" | "puzzle_result"
   | "final_phase_intro" | "game_master" | "assist_result" | "scores" | "history"
   | "ending" | "coin_count" | "result";
@@ -42,9 +43,8 @@ const PRIMARY = "#5A7A65";
 function Play() {
   const router = useRouter();
   const {
-    players, turnOrder, currentTurnIndex,
+    players, turnOrder, currentTurnIndex, turnNumber,
     nextTurn, getCurrentPlayer, finishGame,
-    updateMissionProgress,
     recordChannelPlay,
     doors, passMissionGate, exitMaze,
     finalPhaseStart, abilityHistory, channelHistory, endGame, recordWrongGuess,
@@ -59,6 +59,9 @@ function Play() {
   const [assist, setAssist] = usePersistedState<AssistResult | null>("play.assist", null);
   // Screens still to show before the next turn, e.g. announcement then dashboard
   const [upNext, setUpNext] = usePersistedState<PlayState[]>("play.upNext", []);
+
+  // Tied to its turn, so the next player always starts without a roll
+  const [lastRoll, setLastRoll] = usePersistedState<{ turnNumber: number; value: number } | null>("play.roll", null);
 
   const currentPlayer = getCurrentPlayer();
   const orderedPlayers = turnOrder
@@ -81,27 +84,24 @@ function Play() {
   const handleLifeEventFinish = () => {
     if (!currentPlayer) return;
     recordChannelPlay({ playerId: currentPlayer.id, channel: "life-event", turnIndex: currentTurnIndex });
-    updateMissionProgress(currentPlayer.id, "life-event");
     setCoinNote(null);
-    setPlayState("mission_update");
+    setPlayState("turn_end");
   };
 
   const handleGoodMomentFinish = () => {
     if (!currentPlayer) return;
     recordChannelPlay({ playerId: currentPlayer.id, channel: "good-moments", turnIndex: currentTurnIndex });
-    updateMissionProgress(currentPlayer.id, "good-moments");
     setCoinNote({ text: `${currentPlayer.name} รับ 1 เหรียญจากกองกลาง`, gain: true });
-    setPlayState("mission_update");
+    setPlayState("turn_end");
   };
 
   const handleChallengeResult = (success: boolean) => {
     if (!currentPlayer) return;
     recordChannelPlay({ playerId: currentPlayer.id, channel: "challenge-moments", turnIndex: currentTurnIndex, success });
-    if (success) updateMissionProgress(currentPlayer.id, "challenge");
     setCoinNote(success
       ? { text: "ทุกคนรับคนละ 2 เหรียญจากกองกลาง", gain: true }
       : { text: "ทุกคนคืนคนละ 1 เหรียญเข้ากองกลาง", gain: false });
-    setPlayState("mission_update");
+    setPlayState("turn_end");
   };
 
   // ── Between turns ──────────────────────────────────────────────────────────
@@ -218,6 +218,7 @@ function Play() {
               key="dashboard"
               players={orderedPlayers}
               currentPlayer={currentPlayer}
+              onRoll={() => setPlayState("dice")}
               onPlay={() => setPlayState("turn")}
               onMissionGate={() => handleSelectChannel("mission-gate")}
               onOpenMaster={openMaster}
@@ -225,6 +226,16 @@ function Play() {
               onFinish={() => setConfirmFinish(true)}
               onScores={() => setPlayState("scores")}
               onHistory={() => setPlayState("history")}
+            />
+            )}
+          {playState === "dice" && (
+            <DiceScreen
+              key="dice"
+              player={currentPlayer}
+              value={lastRoll?.turnNumber === turnNumber ? lastRoll.value : null}
+              onRoll={(value) => setLastRoll({ turnNumber, value })}
+              onNext={() => setPlayState("turn")}
+              onBack={() => setPlayState("dashboard")}
             />
             )}
           {playState === "turn" && (
@@ -263,9 +274,9 @@ function Play() {
               onBack={() => setPlayState("turn")}
             />
             )}
-          {playState === "mission_update" && (
-            <MissionUpdateScreen
-              key="mission_update"
+          {playState === "turn_end" && (
+            <TurnEndScreen
+              key="turn_end"
               player={currentPlayer}
               coinNote={coinNote}
               onNext={() => {

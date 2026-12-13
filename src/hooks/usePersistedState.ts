@@ -10,7 +10,7 @@ import { useCallback, useState, useSyncExternalStore, type SetStateAction } from
 
 const PREFIX = "mindflow:";
 // Raise this when the shape of any saved value changes, so old games are dropped, not misread
-const VERSION = 2;
+const VERSION = 3;
 
 const values = new Map<string, unknown>();
 const listeners = new Set<() => void>();

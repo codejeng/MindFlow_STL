@@ -19,7 +19,7 @@ export default function ResumeGameButton() {
   const route = gamePhase === "setup" ? "/setup"
     : gamePhase === "playing" ? "/play"
     : gamePhase === "finished" ? "/summary"
-    : players.some((p) => p.missions.length > 0) ? "/mission" : "/intro";
+    : "/intro";
 
   return (
     <ActionButton tone="gold" onClick={() => router.push(route)} startIcon={<PlayCircleRoundedIcon />}>

@@ -21,7 +21,7 @@ const ACCENT  = "#CF6B3E";
 const HEADING = "#2C2218";
 const TEXT    = "#7A6248";
 
-// Missions are dealt here before the board opens at /play.
+// Mission cards are handed out here before the board opens at /play.
 const NEXT_ROUTE = "/mission-start";
 
 const Key = ({ children }: { children: ReactNode }) => (

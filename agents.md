@@ -31,7 +31,7 @@ Use plain Thai or English text, MUI icons (`@mui/icons-material`), or SVG assets
 ## Navigation Flow
 
 ```
-/ (Home)  →  /setup  →  /intro  →  /mission-start  →  /mission  →  /play  →  /summary
+/ (Home)  →  /setup  →  /intro  →  /mission-start  →  /play  →  /summary
 ```
 
 Back buttons must use explicit `router.push(previousRoute)` — not `router.back()` — so the flow is always predictable.
@@ -47,12 +47,12 @@ const CARD_BG = "#FFFFFF";  // card surfaces
 
 ## Critical Game Logic Rules
 
-- **Mission Gate Penalty**: If a player lands on the Mission Gate channel but has NOT completed all 3 missions, their turn must be skipped.
+- **Missions** are physical cards dealt on the table. The app never deals, shows or tracks them: at the Mission Gate the player says whether they are done. "Not yet" ends the turn, "done" opens the door puzzle and stays open for later turns.
 - **Heart Gate Entry**: ALL players must finish their missions and unlock their Mission Doors (`doorUnlocked = true`) before the Heart Gate can be opened. Use `Array.prototype.every()`, not `some()`.
 - **Heart Gate Checking**: The `HeartGateWaitingScreen` must ALWAYS derive player readiness from `Player.doorUnlocked`. Do NOT use manual React state checkboxes.
 - **Heart Gate Early Access**: Players can access the `HeartGateWaitingScreen` at any time via the "จบเกม" button to check the team's progress. If they try to unlock it early, they suffer a "skip turn" penalty and return to the board.
 - **Identity doors** (`src/data/doorProfile.ts`, `src/data/doors.ts`): each door is drawn and described from its owner's nine registration answers. Guessers see the picture, quote, riddle and first word only; the other two words and the meaning of the small mark (`ownerOnly`) are shown to the owner alone.
-- **Missions**: a player who has left the maze has no missions. Paying 7 Heart Coins completes one goal of the mission it was tapped on, never the same kind of goal in other missions.
+- **Dice**: one six-sided die, optional, since players may roll a real one and go straight to picking the space. A roll belongs to its turn (`play.roll`) and survives a refresh; the app does not track positions on the board.
 - **Final Phase**: the remaining players have 2 laps around the physical board. The app never counts laps or ends the phase by turns; the players press the end button themselves. Game Master uses refill once everyone has had a turn.
 - **Screens that end a turn** take the player as a prop. `getCurrentPlayer()` already returns the next player while the old screen fades out.
 - **Reflection & Johari Window** (`src/data/reflection.ts`):
